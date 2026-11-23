@@ -534,9 +534,9 @@ export const DomesticSalesValueAchievementCard = () => {
   const currentOtherSection = previewData?.[activeTab];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[320px]">
       {/* Header Toolbar */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50 gap-3">
+      <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50 gap-3 rounded-t-2xl relative z-20">
         <h3 className="font-bold text-slate-800 text-base w-36 shrink-0">Sales Summary</h3>
 
         {/* Carousel Controls Inline */}
@@ -608,7 +608,7 @@ export const DomesticSalesValueAchievementCard = () => {
       </div>
 
       {/* Sheet Content Area */}
-      <div className="overflow-x-auto" style={{ maxHeight: "360px" }}>
+      <div className="overflow-x-auto rounded-b-2xl" style={{ maxHeight: "360px" }}>
         {activeTabIndex === 0 ? (
           /* ================= SHEET 1: Domestic Sales Value Achievement ================= */
           isSheet1Loading ? (

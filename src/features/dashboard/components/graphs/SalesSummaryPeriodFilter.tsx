@@ -247,7 +247,7 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 z-50 w-72 sm:w-80 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 text-slate-700 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-1.5 z-[100] w-72 sm:w-80 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 text-slate-700 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-100">
           {/* Mode Switcher Tabs */}
           <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-600">
             <button
@@ -409,24 +409,39 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                     </button>
                   </div>
 
-                  {/* Header: Month Navigation (Fixed to 2026) */}
-                  <div className="flex items-center justify-between">
+                  {/* Header: Month Navigation with direct Month Selector (Fixed to 2026) */}
+                  <div className="flex items-center justify-between gap-1 bg-white px-2 py-1 rounded border border-slate-200">
                     <button
                       type="button"
                       disabled={calMonth <= 1}
                       onClick={handlePrevCalMonth}
-                      className="p-1 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
+                      className="p-1 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
+                      title="Previous Month"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
-                    <span className="text-xs font-bold text-slate-800">
-                      {DEFAULT_MONTH_NAMES[calMonth - 1]} 2026
-                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={calMonth}
+                        onChange={(e) => setCalMonth(Number(e.target.value))}
+                        className="text-xs font-bold text-slate-800 bg-transparent border-0 focus:outline-none cursor-pointer py-0.5"
+                      >
+                        {DEFAULT_MONTH_NAMES.map((mName, idx) => (
+                          <option key={idx + 1} value={idx + 1}>
+                            {mName}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="text-xs font-bold text-slate-500">2026</span>
+                    </div>
+
                     <button
                       type="button"
                       disabled={calMonth >= 12}
                       onClick={handleNextCalMonth}
-                      className="p-1 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
+                      className="p-1 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
+                      title="Next Month"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>

@@ -181,9 +181,9 @@ export const ZoneWiseSalesAchievementCard = () => {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[320px]">
       {/* Header Toolbar */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50 gap-3">
+      <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50 gap-3 rounded-t-2xl relative z-20">
         <h3 className="font-bold text-slate-800 text-base">Zone-Wise Sales Achievement</h3>
 
         {/* Right Action Toolbar: Period Filter + Download */}
@@ -207,7 +207,7 @@ export const ZoneWiseSalesAchievementCard = () => {
       </div>
 
       {/* Table Content Area */}
-      <div className="overflow-x-auto" style={{ maxHeight: "420px" }}>
+      <div className="overflow-x-auto rounded-b-2xl" style={{ maxHeight: "420px" }}>
         {isLoading ? (
           <div className="flex flex-col items-center justify-center min-h-[220px]">
             <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
