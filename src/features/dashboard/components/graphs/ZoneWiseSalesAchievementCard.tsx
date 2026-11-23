@@ -4,6 +4,7 @@ import { useSessionId, queuedFetch } from "./dashboardHooks";
 import { Loader2, Download, Calendar } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiService } from "@/src/services/api.service";
+import { SalesSummaryPeriodFilter, PeriodFilterValue } from "./SalesSummaryPeriodFilter";
 
 interface ZoneWiseAchievementRow {
   zone: string;
@@ -21,6 +22,8 @@ interface MetaInfo {
   month_abbr: string;
   prev_year_label: string;
   curr_year_label: string;
+  prev_year_tooltip?: string;
+  curr_year_tooltip?: string;
   day_label: string;
 }
 
@@ -53,13 +56,24 @@ const fmtNum = (v: number | undefined | null) => {
 };
 
 export const ZoneWiseSalesAchievementCard = () => {
+  const curDate = new Date();
+  const curMoNum = curDate.getMonth() + 1;
+  const curYrNum = curDate.getFullYear();
+  const curMoName = DEFAULT_MONTHS.find((m) => m.month_no === curMoNum)?.month_name || "NOV";
+
   const [data, setData] = useState<ZoneWiseAchievementRow[]>([]);
   const [months, setMonths] = useState<MonthItem[]>(DEFAULT_MONTHS);
-  const [selectedMonthNo, setSelectedMonthNo] = useState<number>(11);
+  const [selectedMonthNo, setSelectedMonthNo] = useState<number>(curMoNum);
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>({
+    mode: "month",
+    selectedMonths: [curMoNum],
+    selectedYear: curYrNum,
+    label: `${curMoName} ${curYrNum}`,
+  });
   const [meta, setMeta] = useState<MetaInfo>({
-    month_abbr: "Nov",
-    prev_year_label: "Nov-25 Actual",
-    curr_year_label: "Actual Sale for Nov-26",
+    month_abbr: curMoName,
+    prev_year_label: `${curMoName}-${String(curYrNum - 1).slice(-2)} Actual`,
+    curr_year_label: `Actual Sale for ${curMoName}-${String(curYrNum).slice(-2)}`,
     day_label: "Sale for day",
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -67,7 +81,21 @@ export const ZoneWiseSalesAchievementCard = () => {
 
   const sessionId = useSessionId();
 
-  const fetchData = async (monthOverride?: number) => {
+  const buildPeriodQueryParams = (filter: PeriodFilterValue) => {
+    let q = "";
+    if (filter.mode === "date_range" && filter.startDate && filter.endDate) {
+      q += `&start_date=${encodeURIComponent(filter.startDate)}&end_date=${encodeURIComponent(filter.endDate)}`;
+    } else if (filter.selectedMonths && filter.selectedMonths.length > 0) {
+      if (filter.selectedMonths.length === 1) {
+        q += `&month=${encodeURIComponent(filter.selectedMonths[0])}&year=${encodeURIComponent(filter.selectedYear)}`;
+      } else {
+        q += `&months=${encodeURIComponent(filter.selectedMonths.join(","))}&year=${encodeURIComponent(filter.selectedYear)}`;
+      }
+    }
+    return q;
+  };
+
+  const fetchData = async (filterOverride?: PeriodFilterValue) => {
     setIsLoading(true);
     try {
       if (!sessionId || sessionId === "null") {
@@ -75,12 +103,9 @@ export const ZoneWiseSalesAchievementCard = () => {
         return;
       }
 
-      const activeMo = monthOverride !== undefined ? monthOverride : selectedMonthNo;
+      const activeFilter = filterOverride || periodFilter;
       const storedUid = localStorage.getItem("user_id");
-      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.ZONE_WISE_SALES_ACHIEVEMENT}?session_id=${sessionId}`;
-      if (activeMo) {
-        url += `&month=${encodeURIComponent(activeMo)}`;
-      }
+      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.ZONE_WISE_SALES_ACHIEVEMENT}?session_id=${sessionId}${buildPeriodQueryParams(activeFilter)}`;
       if (storedUid) {
         url += `&user_id=${encodeURIComponent(storedUid)}`;
       }
@@ -114,12 +139,12 @@ export const ZoneWiseSalesAchievementCard = () => {
     fetchData();
   }, [sessionId]);
 
-  const handleMonthChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const mo = parseInt(e.target.value, 10);
-    if (!isNaN(mo)) {
-      setSelectedMonthNo(mo);
-      fetchData(mo);
+  const handlePeriodFilterChange = (newVal: PeriodFilterValue) => {
+    setPeriodFilter(newVal);
+    if (newVal.selectedMonths && newVal.selectedMonths.length === 1) {
+      setSelectedMonthNo(newVal.selectedMonths[0]);
     }
+    fetchData(newVal);
   };
 
   const handleDownload = async (e: React.MouseEvent) => {
@@ -128,15 +153,24 @@ export const ZoneWiseSalesAchievementCard = () => {
     const toastId = toast.loading("Generating full Excel report...");
     try {
       const now = new Date();
+      const payload: Record<string, any> = {
+        session_id: sessionId,
+        year: periodFilter.selectedYear,
+        day: now.getDate(),
+      };
+      if (periodFilter.mode === "date_range" && periodFilter.startDate && periodFilter.endDate) {
+        payload.start_date = periodFilter.startDate;
+        payload.end_date = periodFilter.endDate;
+      } else if (periodFilter.selectedMonths.length > 1) {
+        payload.months = periodFilter.selectedMonths;
+      } else {
+        payload.month = periodFilter.selectedMonths[0] || selectedMonthNo;
+      }
+
       await apiService.download(
         API_ENDPOINTS.REPORTS.EXPORT_DOMESTIC_SALES,
-        {
-          session_id: sessionId,
-          month: selectedMonthNo,
-          year: now.getFullYear(),
-          day: now.getDate(),
-        },
-        `Zone_Wise_Achievement_${now.getFullYear()}_${selectedMonthNo}_${now.getDate()}.xlsx`
+        payload,
+        `Zone_Wise_Achievement_${periodFilter.label.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`
       );
       toast.success("Downloaded!", { id: toastId });
     } catch (err: any) {
@@ -152,26 +186,14 @@ export const ZoneWiseSalesAchievementCard = () => {
       <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50 gap-3">
         <h3 className="font-bold text-slate-800 text-base">Zone-Wise Sales Achievement</h3>
 
-        {/* Right Action Toolbar: Month Selector + Download */}
+        {/* Right Action Toolbar: Period Filter + Download */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-2xs hover:border-indigo-300 transition-all">
-            <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-              Month:
-            </label>
-            <select
-              value={selectedMonthNo}
-              onChange={handleMonthChange}
-              disabled={isLoading}
-              className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer pr-1"
-            >
-              {months.map((m) => (
-                <option key={m.month_no} value={m.month_no}>
-                  {m.month_name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SalesSummaryPeriodFilter
+            value={periodFilter}
+            onChange={handlePeriodFilterChange}
+            disabled={isLoading}
+            masterMonths={months}
+          />
 
           <button
             onClick={handleDownload}
@@ -214,13 +236,15 @@ export const ZoneWiseSalesAchievementCard = () => {
                 </th>
                 <th
                   colSpan={2}
-                  className="border border-slate-300 px-3 py-1.5 font-bold text-center"
+                  className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                  title={meta.prev_year_tooltip || meta.prev_year_label}
                 >
                   {meta.prev_year_label}
                 </th>
                 <th
                   colSpan={5}
-                  className="border border-slate-300 px-3 py-1.5 font-bold text-center"
+                  className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                  title={meta.curr_year_tooltip || meta.curr_year_label}
                 >
                   {meta.curr_year_label}
                 </th>

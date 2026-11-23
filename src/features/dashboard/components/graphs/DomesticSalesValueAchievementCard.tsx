@@ -4,6 +4,7 @@ import { useSessionId, queuedFetch } from "./dashboardHooks";
 import { Loader2, Download, ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiService } from "@/src/services/api.service";
+import { SalesSummaryPeriodFilter, PeriodFilterValue } from "./SalesSummaryPeriodFilter";
 
 const TABS = [
   { id: "s1", label: "Sheet 1", title: "Domestic Sales Value Achievement" },
@@ -166,6 +167,8 @@ interface MetaInfo {
   day_label: string;
   curr_year_short?: string;
   title_label?: string;
+  prev_year_tooltip?: string;
+  curr_year_tooltip?: string;
 }
 
 interface MonthItem {
@@ -219,14 +222,25 @@ export const DomesticSalesValueAchievementCard = () => {
   const activeTab = TABS[activeTabIndex].id;
 
   // Dedicated Sheet 1 state
+  const curDate = new Date();
+  const curMoNum = curDate.getMonth() + 1;
+  const curYrNum = curDate.getFullYear();
+  const curMoName = DEFAULT_MONTHS.find((m) => m.month_no === curMoNum)?.month_name || "NOV";
+
   const [sheet1Data, setSheet1Data] = useState<DomesticSalesRow[]>([]);
   const [sheet1ZoneData, setSheet1ZoneData] = useState<DomesticZoneAchievementRow[]>([]);
   const [months, setMonths] = useState<MonthItem[]>(DEFAULT_MONTHS);
-  const [selectedMonthNo, setSelectedMonthNo] = useState<number>(11);
+  const [selectedMonthNo, setSelectedMonthNo] = useState<number>(curMoNum);
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>({
+    mode: "month",
+    selectedMonths: [curMoNum],
+    selectedYear: curYrNum,
+    label: `${curMoName} ${curYrNum}`,
+  });
   const [meta, setMeta] = useState<MetaInfo>({
-    month_abbr: "Nov",
-    prev_year_label: "Nov-25 Actual",
-    curr_year_label: "Actual Sale for Nov-26",
+    month_abbr: curMoName,
+    prev_year_label: `${curMoName}-${String(curYrNum - 1).slice(-2)} Actual`,
+    curr_year_label: `Actual Sale for ${curMoName}-${String(curYrNum).slice(-2)}`,
     day_label: "Sale for day",
   });
   const [isSheet1Loading, setIsSheet1Loading] = useState<boolean>(true);
@@ -251,8 +265,22 @@ export const DomesticSalesValueAchievementCard = () => {
 
   const sessionId = useSessionId();
 
+  const buildPeriodQueryParams = (filter: PeriodFilterValue) => {
+    let q = "";
+    if (filter.mode === "date_range" && filter.startDate && filter.endDate) {
+      q += `&start_date=${encodeURIComponent(filter.startDate)}&end_date=${encodeURIComponent(filter.endDate)}`;
+    } else if (filter.selectedMonths && filter.selectedMonths.length > 0) {
+      if (filter.selectedMonths.length === 1) {
+        q += `&month=${encodeURIComponent(filter.selectedMonths[0])}&year=${encodeURIComponent(filter.selectedYear)}`;
+      } else {
+        q += `&months=${encodeURIComponent(filter.selectedMonths.join(","))}&year=${encodeURIComponent(filter.selectedYear)}`;
+      }
+    }
+    return q;
+  };
+
   // Fetch dedicated Sheet 1 data
-  const fetchSheet1Data = async (monthOverride?: number) => {
+  const fetchSheet1Data = async (filterOverride?: PeriodFilterValue) => {
     setIsSheet1Loading(true);
     try {
       if (!sessionId || sessionId === "null") {
@@ -260,12 +288,9 @@ export const DomesticSalesValueAchievementCard = () => {
         return;
       }
 
-      const activeMo = monthOverride !== undefined ? monthOverride : selectedMonthNo;
+      const activeFilter = filterOverride || periodFilter;
       const storedUid = localStorage.getItem("user_id");
-      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.DOMESTIC_SALES_VALUE_ACHIEVEMENT}?session_id=${sessionId}`;
-      if (activeMo) {
-        url += `&month=${encodeURIComponent(activeMo)}`;
-      }
+      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.DOMESTIC_SALES_VALUE_ACHIEVEMENT}?session_id=${sessionId}${buildPeriodQueryParams(activeFilter)}`;
       if (storedUid) {
         url += `&user_id=${encodeURIComponent(storedUid)}`;
       }
@@ -309,7 +334,7 @@ export const DomesticSalesValueAchievementCard = () => {
   };
 
   // Fetch dedicated Sheet 2 data (Sales Number's)
-  const fetchSheet2Data = async (monthOverride?: number) => {
+  const fetchSheet2Data = async (filterOverride?: PeriodFilterValue) => {
     setIsSheet2Loading(true);
     try {
       if (!sessionId || sessionId === "null") {
@@ -317,11 +342,8 @@ export const DomesticSalesValueAchievementCard = () => {
         return;
       }
 
-      const activeMo = monthOverride !== undefined ? monthOverride : selectedMonthNo;
-      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_NUMBERS_REPORT}?session_id=${sessionId}`;
-      if (activeMo) {
-        url += `&month=${encodeURIComponent(activeMo)}`;
-      }
+      const activeFilter = filterOverride || periodFilter;
+      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_NUMBERS_REPORT}?session_id=${sessionId}${buildPeriodQueryParams(activeFilter)}`;
 
       const response = await queuedFetch(url);
       const json = await response.json();
@@ -349,7 +371,7 @@ export const DomesticSalesValueAchievementCard = () => {
   };
 
   // Fetch dedicated Sheet 3 data (Sales Report by Values)
-  const fetchSheet3Data = async (monthOverride?: number) => {
+  const fetchSheet3Data = async (filterOverride?: PeriodFilterValue) => {
     setIsSheet3Loading(true);
     try {
       if (!sessionId || sessionId === "null") {
@@ -357,11 +379,8 @@ export const DomesticSalesValueAchievementCard = () => {
         return;
       }
 
-      const activeMo = monthOverride !== undefined ? monthOverride : selectedMonthNo;
-      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_REPORT_BY_VALUES}?session_id=${sessionId}`;
-      if (activeMo) {
-        url += `&month=${encodeURIComponent(activeMo)}`;
-      }
+      const activeFilter = filterOverride || periodFilter;
+      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_REPORT_BY_VALUES}?session_id=${sessionId}${buildPeriodQueryParams(activeFilter)}`;
 
       const response = await queuedFetch(url);
       const json = await response.json();
@@ -389,7 +408,7 @@ export const DomesticSalesValueAchievementCard = () => {
   };
 
   // Fetch dedicated Sheet 4 data (Sales Summary in No's & Values)
-  const fetchSheet4Data = async (monthOverride?: number) => {
+  const fetchSheet4Data = async (filterOverride?: PeriodFilterValue) => {
     setIsSheet4Loading(true);
     try {
       if (!sessionId || sessionId === "null") {
@@ -397,11 +416,8 @@ export const DomesticSalesValueAchievementCard = () => {
         return;
       }
 
-      const activeMo = monthOverride !== undefined ? monthOverride : selectedMonthNo;
-      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_SUMMARY_NO_VALUES}?session_id=${sessionId}`;
-      if (activeMo) {
-        url += `&month=${encodeURIComponent(activeMo)}`;
-      }
+      const activeFilter = filterOverride || periodFilter;
+      let url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_SUMMARY_NO_VALUES}?session_id=${sessionId}${buildPeriodQueryParams(activeFilter)}`;
 
       const response = await queuedFetch(url);
       const json = await response.json();
@@ -466,19 +482,19 @@ export const DomesticSalesValueAchievementCard = () => {
     }
   }, [sessionId, activeTabIndex]);
 
-  const handleMonthChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const mo = parseInt(e.target.value, 10);
-    if (!isNaN(mo)) {
-      setSelectedMonthNo(mo);
-      if (activeTabIndex === 0) {
-        fetchSheet1Data(mo);
-      } else if (activeTabIndex === 1) {
-        fetchSheet2Data(mo);
-      } else if (activeTabIndex === 2) {
-        fetchSheet3Data(mo);
-      } else if (activeTabIndex === 3) {
-        fetchSheet4Data(mo);
-      }
+  const handlePeriodFilterChange = (newVal: PeriodFilterValue) => {
+    setPeriodFilter(newVal);
+    if (newVal.selectedMonths && newVal.selectedMonths.length === 1) {
+      setSelectedMonthNo(newVal.selectedMonths[0]);
+    }
+    if (activeTabIndex === 0) {
+      fetchSheet1Data(newVal);
+    } else if (activeTabIndex === 1) {
+      fetchSheet2Data(newVal);
+    } else if (activeTabIndex === 2) {
+      fetchSheet3Data(newVal);
+    } else if (activeTabIndex === 3) {
+      fetchSheet4Data(newVal);
     }
   };
 
@@ -488,15 +504,24 @@ export const DomesticSalesValueAchievementCard = () => {
     const toastId = toast.loading("Generating full Excel report...");
     try {
       const now = new Date();
+      const payload: Record<string, any> = {
+        session_id: sessionId,
+        year: periodFilter.selectedYear,
+        day: now.getDate(),
+      };
+      if (periodFilter.mode === "date_range" && periodFilter.startDate && periodFilter.endDate) {
+        payload.start_date = periodFilter.startDate;
+        payload.end_date = periodFilter.endDate;
+      } else if (periodFilter.selectedMonths.length > 1) {
+        payload.months = periodFilter.selectedMonths;
+      } else {
+        payload.month = periodFilter.selectedMonths[0] || selectedMonthNo;
+      }
+
       await apiService.download(
         API_ENDPOINTS.REPORTS.EXPORT_DOMESTIC_SALES,
-        {
-          session_id: sessionId,
-          month: selectedMonthNo,
-          year: now.getFullYear(),
-          day: now.getDate(),
-        },
-        `Summary_Revised_${now.getFullYear()}_${selectedMonthNo}_${now.getDate()}.xlsx`
+        payload,
+        `Summary_Revised_${periodFilter.label.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`
       );
       toast.success("Downloaded!", { id: toastId });
     } catch (err: any) {
@@ -552,26 +577,22 @@ export const DomesticSalesValueAchievementCard = () => {
 
         {/* Right Action Toolbar: Month Selector + Download */}
         <div className="flex items-center gap-3 shrink-0">
-          {/* Month Selector Dropdown for Sheet 1, Sheet 2, Sheet 3 & Sheet 4 */}
+          {/* Period Filter for Sheet 1, Sheet 2, Sheet 3 & Sheet 4 */}
           {(activeTabIndex === 0 || activeTabIndex === 1 || activeTabIndex === 2 || activeTabIndex === 3) && (
-            <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-2xs hover:border-indigo-300 transition-all">
-              <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                Month:
-              </label>
-              <select
-                value={selectedMonthNo}
-                onChange={handleMonthChange}
-                disabled={activeTabIndex === 0 ? (isSheet1Loading || isSheet3Loading) : activeTabIndex === 1 ? isSheet2Loading : activeTabIndex === 2 ? isSheet3Loading : isSheet4Loading}
-                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer pr-1"
-              >
-                {months.map((m) => (
-                  <option key={m.month_no} value={m.month_no}>
-                    {m.month_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SalesSummaryPeriodFilter
+              value={periodFilter}
+              onChange={handlePeriodFilterChange}
+              disabled={
+                activeTabIndex === 0
+                  ? (isSheet1Loading || isSheet3Loading)
+                  : activeTabIndex === 1
+                  ? isSheet2Loading
+                  : activeTabIndex === 2
+                  ? isSheet3Loading
+                  : isSheet4Loading
+              }
+              masterMonths={months}
+            />
           )}
 
           {/* Download Full Excel Button */}
@@ -618,13 +639,15 @@ export const DomesticSalesValueAchievementCard = () => {
                   </th>
                   <th
                     colSpan={2}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    title={meta.prev_year_tooltip || meta.prev_year_label}
                   >
                     {meta.prev_year_label}
                   </th>
                   <th
                     colSpan={5}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    title={meta.curr_year_tooltip || meta.curr_year_label}
                   >
                     {meta.curr_year_label}
                   </th>
@@ -733,7 +756,12 @@ export const DomesticSalesValueAchievementCard = () => {
 
                 {/* Sub-header Tier 2 */}
                 <tr className="bg-[#f8fafc] text-slate-800 text-[11px]">
-                  <th className="border border-slate-300 px-2 py-1 font-bold text-center whitespace-nowrap">{meta.prev_year_label}</th>
+                  <th
+                    className="border border-slate-300 px-2 py-1 font-bold text-center whitespace-nowrap cursor-help transition-colors hover:bg-slate-100"
+                    title={meta.prev_year_tooltip || meta.prev_year_label}
+                  >
+                    {meta.prev_year_label}
+                  </th>
                   <th className="border border-slate-300 px-2 py-1 font-bold text-center">Target</th>
                   <th className="border border-slate-300 px-2 py-1 font-bold text-center">Total</th>
                   <th className="border border-slate-300 px-2 py-1 font-bold text-center">% Achv</th>
@@ -826,13 +854,15 @@ export const DomesticSalesValueAchievementCard = () => {
                   </th>
                   <th
                     colSpan={3}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    title={meta.prev_year_tooltip || meta.prev_year_label}
                   >
                     {meta.prev_year_label}
                   </th>
                   <th
                     colSpan={12}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    title={meta.curr_year_tooltip || meta.curr_year_label}
                   >
                     {meta.curr_year_label}
                   </th>
@@ -955,7 +985,8 @@ export const DomesticSalesValueAchievementCard = () => {
                 <tr>
                   <th
                     colSpan={22}
-                    className="bg-[#fef9c3] text-[#713f12] font-bold text-center text-xs py-2 border border-slate-300 tracking-wide uppercase"
+                    className="bg-[#fef9c3] text-[#713f12] font-bold text-center text-xs py-2 border border-slate-300 tracking-wide uppercase cursor-help"
+                    title={meta.curr_year_tooltip || meta.title_label}
                   >
                     {meta.title_label || `Sales Summary in No's & Values for ${meta.month_abbr || "Current"}-${meta.curr_year_short || "26"}`}
                   </th>
