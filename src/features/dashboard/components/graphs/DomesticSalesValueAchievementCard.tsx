@@ -639,14 +639,14 @@ export const DomesticSalesValueAchievementCard = () => {
                   </th>
                   <th
                     colSpan={2}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-pointer transition-colors hover:bg-teal-50"
                     title={meta.prev_year_tooltip || meta.prev_year_label}
                   >
                     {meta.prev_year_label}
                   </th>
                   <th
                     colSpan={5}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-pointer transition-colors hover:bg-teal-50"
                     title={meta.curr_year_tooltip || meta.curr_year_label}
                   >
                     {meta.curr_year_label}
@@ -757,7 +757,7 @@ export const DomesticSalesValueAchievementCard = () => {
                 {/* Sub-header Tier 2 */}
                 <tr className="bg-[#f8fafc] text-slate-800 text-[11px]">
                   <th
-                    className="border border-slate-300 px-2 py-1 font-bold text-center whitespace-nowrap cursor-help transition-colors hover:bg-slate-100"
+                    className="border border-slate-300 px-2 py-1 font-bold text-center whitespace-nowrap cursor-pointer transition-colors hover:bg-slate-100"
                     title={meta.prev_year_tooltip || meta.prev_year_label}
                   >
                     {meta.prev_year_label}
@@ -854,14 +854,14 @@ export const DomesticSalesValueAchievementCard = () => {
                   </th>
                   <th
                     colSpan={3}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-pointer transition-colors hover:bg-teal-50"
                     title={meta.prev_year_tooltip || meta.prev_year_label}
                   >
                     {meta.prev_year_label}
                   </th>
                   <th
                     colSpan={12}
-                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                    className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-pointer transition-colors hover:bg-teal-50"
                     title={meta.curr_year_tooltip || meta.curr_year_label}
                   >
                     {meta.curr_year_label}
@@ -985,7 +985,7 @@ export const DomesticSalesValueAchievementCard = () => {
                 <tr>
                   <th
                     colSpan={22}
-                    className="bg-[#fef9c3] text-[#713f12] font-bold text-center text-xs py-2 border border-slate-300 tracking-wide uppercase cursor-help"
+                    className="bg-[#fef9c3] text-[#713f12] font-bold text-center text-xs py-2 border border-slate-300 tracking-wide uppercase cursor-pointer"
                     title={meta.curr_year_tooltip || meta.title_label}
                   >
                     {meta.title_label || `Sales Summary in No's & Values for ${meta.month_abbr || "Current"}-${meta.curr_year_short || "26"}`}

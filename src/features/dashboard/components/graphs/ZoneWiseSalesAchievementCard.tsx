@@ -236,14 +236,14 @@ export const ZoneWiseSalesAchievementCard = () => {
                 </th>
                 <th
                   colSpan={2}
-                  className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                  className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-pointer transition-colors hover:bg-teal-50"
                   title={meta.prev_year_tooltip || meta.prev_year_label}
                 >
                   {meta.prev_year_label}
                 </th>
                 <th
                   colSpan={5}
-                  className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-help transition-colors hover:bg-teal-50"
+                  className="border border-slate-300 px-3 py-1.5 font-bold text-center cursor-pointer transition-colors hover:bg-teal-50"
                   title={meta.curr_year_tooltip || meta.curr_year_label}
                 >
                   {meta.curr_year_label}
