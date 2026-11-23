@@ -247,7 +247,7 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 z-[100] w-72 sm:w-80 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 text-slate-700 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-1.5 z-[100] w-[270px] bg-white rounded-xl shadow-2xl border border-slate-200 p-2.5 text-slate-700 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-100">
           {/* Mode Switcher Tabs */}
           <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-600">
             <button
