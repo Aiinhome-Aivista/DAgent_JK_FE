@@ -804,7 +804,7 @@ export const DashboardGraphs = ({ isWorkspacesLoading }: { isWorkspacesLoading?:
   const effectiveZone = userHierarchy?.isZoneRestricted ? (userHierarchy.zone_code || selectedZone) : selectedZone;
 
   return (
-    <div className="flex flex-col gap-6 overflow-x-hidden p-2">
+    <div className="flex flex-col gap-6 p-2">
       {/* Executive Summary Card */}
       <SummaryCard isWorkspacesLoading={isWorkspacesLoading} />
 

@@ -534,7 +534,7 @@ export const DomesticSalesValueAchievementCard = () => {
   const currentOtherSection = previewData?.[activeTab];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[320px]">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col relative z-30">
       {/* Header Toolbar */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50 gap-3 rounded-t-2xl relative z-20">
         <h3 className="font-bold text-slate-800 text-base w-36 shrink-0">Sales Summary</h3>

@@ -336,11 +336,11 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
           ) : (
             /* ================= DATE RANGE TAB ================= */
             <div className="flex flex-col gap-2.5">
-              {/* Start & End Date Inputs */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* Start & End Date Inputs (Stacked Vertically) */}
+              <div className="flex flex-col gap-2">
                 <div>
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    Start Date
+                    START DATE
                   </label>
                   <button
                     type="button"
@@ -352,22 +352,22 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                         setCalMonth(parseInt(parts[1], 10));
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-md border transition-all cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-lg border transition-all cursor-pointer ${
                       activePicker === "start"
-                        ? "border-indigo-500 ring-1 ring-indigo-200 bg-white"
+                        ? "border-indigo-500 ring-2 ring-indigo-100 bg-white shadow-2xs"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                     }`}
                   >
                     <span className={draftStartDate ? "font-semibold text-slate-800" : "text-slate-400"}>
                       {draftStartDate || "YYYY-MM-DD"}
                     </span>
-                    <CalendarIcon className="w-3 h-3 text-slate-400" />
+                    <CalendarIcon className={`w-4 h-4 ${activePicker === "start" ? "text-indigo-600" : "text-slate-400"}`} />
                   </button>
                 </div>
 
                 <div>
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    End Date
+                    END DATE
                   </label>
                   <button
                     type="button"
@@ -379,38 +379,38 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                         setCalMonth(parseInt(parts[1], 10));
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-md border transition-all cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-lg border transition-all cursor-pointer ${
                       activePicker === "end"
-                        ? "border-indigo-500 ring-1 ring-indigo-200 bg-white"
+                        ? "border-indigo-500 ring-2 ring-indigo-100 bg-white shadow-2xs"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                     }`}
                   >
                     <span className={draftEndDate ? "font-semibold text-slate-800" : "text-slate-400"}>
                       {draftEndDate || "YYYY-MM-DD"}
                     </span>
-                    <CalendarIcon className="w-3 h-3 text-slate-400" />
+                    <CalendarIcon className={`w-4 h-4 ${activePicker === "end" ? "text-indigo-600" : "text-slate-400"}`} />
                   </button>
                 </div>
               </div>
 
-              {/* Interactive Calendar Drop */}
+              {/* Interactive Calendar Drop (Matching User Image) */}
               {activePicker && (
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 flex flex-col gap-1.5 animate-in fade-in duration-150">
+                <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col gap-2.5 shadow-2xs animate-in fade-in duration-150">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase">
-                      Select {activePicker === "start" ? "Start Date" : "End Date"}
+                    <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">
+                      PICK {activePicker === "start" ? "START DATE" : "END DATE"}
                     </span>
                     <button
                       type="button"
                       onClick={() => setActivePicker(null)}
-                      className="text-[10px] text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer rounded"
                     >
-                      ✕
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  {/* Header: Month Navigation with direct Month Selector (Fixed to 2026) */}
-                  <div className="flex items-center justify-between gap-1 bg-white px-2 py-1 rounded border border-slate-200">
+                  {/* Header: Month and Year boxes with < and > */}
+                  <div className="flex items-center justify-between">
                     <button
                       type="button"
                       disabled={calMonth <= 1}
@@ -418,22 +418,31 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                       className="p-1 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
                       title="Previous Month"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <ChevronLeft className="w-4 h-4" />
                     </button>
 
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        value={calMonth}
-                        onChange={(e) => setCalMonth(Number(e.target.value))}
-                        className="text-xs font-bold text-slate-800 bg-transparent border-0 focus:outline-none cursor-pointer py-0.5"
-                      >
-                        {DEFAULT_MONTH_NAMES.map((mName, idx) => (
-                          <option key={idx + 1} value={idx + 1}>
-                            {mName}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="text-xs font-bold text-slate-500">2026</span>
+                    <div className="flex items-center gap-2">
+                      {/* Month Selector Box (Clicking opens month dropdown) */}
+                      <div className="relative border border-slate-200 rounded-lg px-3 py-1 bg-white shadow-2xs hover:border-indigo-400 transition-colors flex items-center gap-1.5 cursor-pointer">
+                        <select
+                          value={calMonth}
+                          onChange={(e) => setCalMonth(Number(e.target.value))}
+                          className="text-xs font-bold text-slate-800 bg-transparent border-0 focus:outline-none cursor-pointer pr-4 appearance-none"
+                          title="Click to select month"
+                        >
+                          {DEFAULT_MONTH_NAMES.map((mName, idx) => (
+                            <option key={idx + 1} value={idx + 1}>
+                              {mName}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
+                      </div>
+
+                      {/* Fixed Year 2026 (Plain text, no selector box) */}
+                      <span className="text-xs font-bold text-slate-600 select-none">
+                        2026
+                      </span>
                     </div>
 
                     <button
@@ -443,12 +452,12 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                       className="p-1 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
                       title="Next Month"
                     >
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
 
-                  {/* Day Names */}
-                  <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400">
+                  {/* Day Names with divider */}
+                  <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400 border-b border-slate-100 pb-1.5">
                     {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
                       <span key={d}>{d}</span>
                     ))}
@@ -476,7 +485,7 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                               ? "bg-indigo-600 text-white font-bold"
                               : inRange
                               ? "bg-indigo-100 text-indigo-800"
-                              : "hover:bg-slate-200 text-slate-700"
+                              : "hover:bg-slate-100 text-slate-700"
                           }`}
                         >
                           {day}
@@ -487,14 +496,18 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                 </div>
               )}
 
-              {/* Apply Date Range Button */}
+              {/* Apply Range Button */}
               <button
                 type="button"
                 disabled={!draftStartDate || !draftEndDate}
                 onClick={handleApplyRange}
-                className="w-full mt-1 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition-all cursor-pointer text-center"
+                className={`w-full py-2 text-xs font-semibold rounded-lg shadow-2xs transition-all cursor-pointer text-center ${
+                  !draftStartDate || !draftEndDate
+                    ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                    : "bg-indigo-600 hover:bg-indigo-700 text-white active:scale-[0.99]"
+                }`}
               >
-                Apply Date Range
+                Apply Range
               </button>
             </div>
           )}
