@@ -1046,7 +1046,7 @@ export const DomesticSalesValueAchievementCard = () => {
 
               <tbody>
                 {sheet4Data.map((row, idx) => {
-                  const isTotal = row.is_total || row.zone.trim().toLowerCase() === "total" || row.zone.trim().toLowerCase() === "grand total";
+                  const isTotal = row.is_total || row.zone.trim().toLowerCase().includes("total");
                   const isTarget = row.row_type === "Target";
                   const isAchv = row.row_type === "Achv %";
 
