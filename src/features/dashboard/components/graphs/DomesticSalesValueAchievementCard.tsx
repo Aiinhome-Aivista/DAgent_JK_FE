@@ -667,8 +667,12 @@ export const DomesticSalesValueAchievementCard = () => {
 
               <tbody>
                 {sheet1Data.map((row, idx) => {
-                  const isTotal = row.is_total || row.market_segment.includes("Repl") || row.market_segment.trim().toLowerCase() === "domestic";
-                  const rowBg = isTotal
+                  const isGrandTotal = row.market_segment.toLowerCase().includes("total replacement") || row.market_segment.trim().toLowerCase() === "domestic";
+                  const isSubtotal = row.is_total || row.market_segment.includes("Repl") || (row.market_segment.includes("Total") && !isGrandTotal);
+                  
+                  const rowBg = isGrandTotal
+                    ? "bg-[#ffe082] font-bold text-slate-900 border-t-2 border-amber-300"
+                    : isSubtotal
                     ? "bg-[#fff59d] font-bold text-slate-900"
                     : idx % 2 === 0
                     ? "bg-white hover:bg-slate-50/80"
@@ -677,7 +681,7 @@ export const DomesticSalesValueAchievementCard = () => {
                   return (
                     <tr key={idx} className={`${rowBg} transition-colors text-slate-700`}>
                       <td className="border border-slate-300 px-4 py-2 text-left font-medium">
-                        {row.market_segment.includes("Repl") ? "Repl (4 & 2/3 Whlrs) - Total" : row.market_segment}
+                        {row.market_segment}
                       </td>
                       <td className="border border-slate-300 px-3 py-2 text-right font-mono">
                         {fmtNum(row.prev_year_actual_month)}
