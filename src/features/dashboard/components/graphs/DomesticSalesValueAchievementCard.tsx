@@ -667,7 +667,7 @@ export const DomesticSalesValueAchievementCard = () => {
 
               <tbody>
                 {sheet1Data.map((row, idx) => {
-                  const isGrandTotal = row.market_segment.toLowerCase().includes("total replacement") || row.market_segment.trim().toLowerCase() === "domestic";
+                  const isGrandTotal = row.market_segment.toLowerCase().includes("total replacement") || row.market_segment.toLowerCase().includes("total (repl + export)") || row.market_segment.trim().toLowerCase() === "domestic";
                   const isSubtotal = row.is_total || row.market_segment.includes("Repl") || (row.market_segment.includes("Total") && !isGrandTotal);
                   
                   const rowBg = isGrandTotal
@@ -904,7 +904,7 @@ export const DomesticSalesValueAchievementCard = () => {
 
               <tbody>
                 {sheet3Data.map((row, idx) => {
-                  const isTotal = row.is_total || row.zone.trim().toLowerCase() === "total";
+                  const isTotal = row.is_total || row.zone.trim().toLowerCase().includes("total");
                   const rowBg = isTotal
                     ? "bg-[#fff59d] font-bold text-slate-900"
                     : idx % 2 === 0
