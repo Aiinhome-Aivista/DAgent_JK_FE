@@ -297,7 +297,7 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
                         style={{ width: '25%' }}
                         body={(schedule: ScheduledReport) => (
                             (schedule.report_ids || []).length > 0
-                                ? schedule.report_ids.map(id => mockReports.find(r => r.id === id)?.name || id).join(', ')
+                                ? schedule.report_ids.join(', ')
                                 : <span className="text-gray-400 italic">No reports selected</span>
                         )}
                     />
