@@ -89,7 +89,7 @@ export const scheduleService = {
     
     // Master Reports (Fetched from DB master table, with static fallback)
     fetchReportOptions: async (): Promise<{ status: string; data: ReportMasterOption[] }> => {
-        const response = await axios.get(getUrl('/scheduled-report-options'));
+        const response = await axios.get(getUrl(API_ENDPOINTS.REPORTS.SCHEDULE_OPTIONS));
         return response.data;
     },
 

@@ -139,6 +139,7 @@ export const API_ENDPOINTS = {
   REPORTS: {
     RECIPIENTS: '/api/report-recipients',
     SCHEDULES: '/api/scheduled-reports',
+    SCHEDULE_OPTIONS: '/api/scheduled-report-options',
     EXPORT_DOMESTIC_SALES: '/export-domestic-sales-report',
     EXPORT_DOMESTIC_SALES_PREVIEW: '/export-domestic-sales-preview',
   },

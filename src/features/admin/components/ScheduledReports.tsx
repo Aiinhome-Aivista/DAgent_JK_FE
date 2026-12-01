@@ -22,9 +22,8 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [reportOptions, setReportOptions] = useState<{ id: string; name: string; category?: string }[]>(
-        scheduleService.getReportOptions()
-    );
+    const [reportOptions, setReportOptions] = useState<{ id: string; name: string; category?: string }[]>([]);
+    const [reportOptionsError, setReportOptionsError] = useState<string | null>(null);
 
     // Form State
     const getCurrentTime = () => {
@@ -60,20 +59,28 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
     const fetchData = async () => {
         setIsLoading(true);
         try {
+            let optionsErrMsg: string | null = null;
             const [schedulesRes, workspacesRes, usersRes, optionsRes] = await Promise.all([
                 scheduleService.getSchedules(),
                 scheduleService.getWorkspaces(),
                 scheduleService.getAllUsers(),
-                scheduleService.fetchReportOptions().catch(() => null)
+                scheduleService.fetchReportOptions().catch((err: any) => {
+                    optionsErrMsg = err?.response?.data?.message || err?.message || 'Failed to load report options';
+                    return null;
+                })
             ]);
             if (schedulesRes.status === 'success') setScheduledReports(schedulesRes.data || []);
 
-            if (optionsRes && optionsRes.status === 'success' && Array.isArray(optionsRes.data) && optionsRes.data.length > 0) {
+            if (optionsRes && optionsRes.status === 'success' && Array.isArray(optionsRes.data)) {
                 setReportOptions(optionsRes.data.map((o: any) => ({
                     id: String(o.value ?? o.id),
                     name: o.label ?? o.name,
                     category: o.category
                 })));
+                setReportOptionsError(null);
+            } else {
+                setReportOptions([]);
+                setReportOptionsError(optionsErrMsg || (optionsRes as any)?.message || 'Failed to load report options');
             }
             
             if (usersRes.status === 'success' && usersRes.users) {
@@ -451,23 +458,33 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
                                     {isReportsDropdownOpen && (
                                         <div className="absolute z-10 w-full mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-lg max-h-60 overflow-y-auto">
                                             <div className="p-2 space-y-1">
-                                                {reportOptions.map(report => (
-                                                    <label key={report.id} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="w-4 h-4 accent-[var(--accent)] rounded border-[var(--border)]"
-                                                            checked={Array.isArray(selectedReportIds) && selectedReportIds.includes(report.id)}
-                                                            onChange={(e) => {
-                                                                if (e.target.checked) {
-                                                                    setSelectedReportIds(prev => Array.isArray(prev) ? [...prev, report.id] : [report.id]);
-                                                                } else {
-                                                                    setSelectedReportIds(prev => Array.isArray(prev) ? prev.filter(id => id !== report.id) : []);
-                                                                }
-                                                            }}
-                                                        />
-                                                        <span className="text-sm text-[var(--text-primary)]">{report.name}</span>
-                                                    </label>
-                                                ))}
+                                                {reportOptionsError ? (
+                                                    <div className="p-2.5 text-xs text-rose-500">
+                                                        {reportOptionsError}
+                                                    </div>
+                                                ) : reportOptions.length === 0 ? (
+                                                    <div className="p-2.5 text-xs text-[var(--text-secondary)]">
+                                                        No report options available.
+                                                    </div>
+                                                ) : (
+                                                    reportOptions.map(report => (
+                                                        <label key={report.id} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors">
+                                                            <input
+                                                                type="checkbox"
+                                                                className="w-4 h-4 accent-[var(--accent)] rounded border-[var(--border)]"
+                                                                checked={Array.isArray(selectedReportIds) && selectedReportIds.includes(report.id)}
+                                                                onChange={(e) => {
+                                                                    if (e.target.checked) {
+                                                                        setSelectedReportIds(prev => Array.isArray(prev) ? [...prev, report.id] : [report.id]);
+                                                                    } else {
+                                                                        setSelectedReportIds(prev => Array.isArray(prev) ? prev.filter(id => id !== report.id) : []);
+                                                                    }
+                                                                }}
+                                                            />
+                                                            <span className="text-sm text-[var(--text-primary)]">{report.name}</span>
+                                                        </label>
+                                                    ))
+                                                )}
                                             </div>
                                         </div>
                                     )}
