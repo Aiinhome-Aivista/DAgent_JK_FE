@@ -22,7 +22,9 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const mockReports = scheduleService.getReportOptions();
+    const [reportOptions, setReportOptions] = useState<{ id: string; name: string; category?: string }[]>(
+        scheduleService.getReportOptions()
+    );
 
     // Form State
     const getCurrentTime = () => {
@@ -42,6 +44,8 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
     const [selectedReportIds, setSelectedReportIds] = useState<string[]>([]);
     const [selectedDays, setSelectedDays] = useState<string[]>([getCurrentDay()]);
     const [time, setTime] = useState(getCurrentTime());
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
     const [editId, setEditId] = useState<number | null>(null);
     const [isReportsDropdownOpen, setIsReportsDropdownOpen] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -56,12 +60,21 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
     const fetchData = async () => {
         setIsLoading(true);
         try {
-            const [schedulesRes, workspacesRes, usersRes] = await Promise.all([
+            const [schedulesRes, workspacesRes, usersRes, optionsRes] = await Promise.all([
                 scheduleService.getSchedules(),
                 scheduleService.getWorkspaces(),
-                scheduleService.getAllUsers()
+                scheduleService.getAllUsers(),
+                scheduleService.fetchReportOptions().catch(() => null)
             ]);
             if (schedulesRes.status === 'success') setScheduledReports(schedulesRes.data || []);
+
+            if (optionsRes && optionsRes.status === 'success' && Array.isArray(optionsRes.data) && optionsRes.data.length > 0) {
+                setReportOptions(optionsRes.data.map((o: any) => ({
+                    id: String(o.value ?? o.id),
+                    name: o.label ?? o.name,
+                    category: o.category
+                })));
+            }
             
             if (usersRes.status === 'success' && usersRes.users) {
                 const filteredUsers = usersRes.users.filter((u: any) => u.id !== 1);
@@ -117,14 +130,17 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
 
         setIsSubmitting(true);
         try {
+            const payload = {
+                recipient_id: parseInt(selectedRecipientId),
+                workspace_id: parseInt(selectedWorkspaceId),
+                report_ids: selectedReportIds,
+                days: selectedDays,
+                time,
+                start_date: startDate || null,
+                end_date: endDate || null
+            };
             if (editId) {
-                const res = await scheduleService.updateSchedule(editId, {
-                    recipient_id: parseInt(selectedRecipientId),
-                    workspace_id: parseInt(selectedWorkspaceId),
-                    report_ids: selectedReportIds,
-                    days: selectedDays,
-                    time
-                });
+                const res = await scheduleService.updateSchedule(editId, payload);
 
                 if (res.status === 'success') {
                     toast.success('Schedule updated successfully');
@@ -134,13 +150,7 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
                     toast.error(res.message || 'Failed to update schedule');
                 }
             } else {
-                const res = await scheduleService.addSchedule({
-                    recipient_id: parseInt(selectedRecipientId),
-                    workspace_id: parseInt(selectedWorkspaceId),
-                    report_ids: selectedReportIds,
-                    days: selectedDays,
-                    time
-                });
+                const res = await scheduleService.addSchedule(payload);
 
                 if (res.status === 'success') {
                     toast.success('Schedule created successfully');
@@ -163,6 +173,8 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
         setSelectedReportIds(Array.isArray(schedule.report_ids) ? schedule.report_ids : []);
         setSelectedDays(schedule.days);
         setTime(schedule.time || '09:00');
+        setStartDate(schedule.start_date || '');
+        setEndDate(schedule.end_date || '');
         setEditId(schedule.id);
         setIsModalOpen(true);
     };
@@ -173,6 +185,8 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
         setSelectedReportIds([]);
         setSelectedDays([getCurrentDay()]);
         setTime(getCurrentTime());
+        setStartDate('');
+        setEndDate('');
         setEditId(null);
         setIsModalOpen(false);
         setIsReportsDropdownOpen(false);
@@ -198,7 +212,7 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
         }
     };
 
-    const getReportName = (id: string, name?: string) => name || mockReports.find(r => r.id === id)?.name || 'Unknown Report';
+    const getReportName = (id: string, name?: string) => name || reportOptions.find(r => r.id === id)?.name || 'Unknown Report';
     const getRecipientEmail = (id: number, email?: string) => email || 'Unknown Email';
     const getRecipientName = (id: number, name?: string) => name || 'Unknown Name';
 
@@ -437,7 +451,7 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
                                     {isReportsDropdownOpen && (
                                         <div className="absolute z-10 w-full mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-lg max-h-60 overflow-y-auto">
                                             <div className="p-2 space-y-1">
-                                                {mockReports.map(report => (
+                                                {reportOptions.map(report => (
                                                     <label key={report.id} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors">
                                                         <input
                                                             type="checkbox"
@@ -497,6 +511,45 @@ export const ScheduledReports: React.FC<ScheduledReportsProps> = ({ searchQuery,
                                     {submitAttempted && selectedDays.length === 0 && (
                                         <p className="text-xs text-rose-500 mt-1">Please select at least one day.</p>
                                     )}
+                                </div>
+
+                                {/* Optional Excel Custom Date Range */}
+                                <div className="space-y-2 md:col-span-2 pt-2 border-t border-[var(--border)]">
+                                    <div className="flex items-center justify-between">
+                                        <label className="block text-sm font-semibold text-[var(--text-primary)]">
+                                            Excel Custom Date Range <span className="text-xs font-normal text-[var(--text-secondary)]">(Optional — applies only to Excel)</span>
+                                        </label>
+                                        {(startDate || endDate) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => { setStartDate(''); setEndDate(''); }}
+                                                className="text-xs text-[var(--accent)] hover:underline"
+                                            >
+                                                Clear Dates
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-xs text-[var(--text-secondary)] mb-1">From Date</label>
+                                            <input
+                                                type="date"
+                                                value={startDate}
+                                                onChange={(e) => setStartDate(e.target.value)}
+                                                className="w-full px-3 py-2 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs text-[var(--text-secondary)] mb-1">To Date</label>
+                                            <input
+                                                type="date"
+                                                value={endDate}
+                                                min={startDate || undefined}
+                                                onChange={(e) => setEndDate(e.target.value)}
+                                                className="w-full px-3 py-2 text-sm rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 

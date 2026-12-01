@@ -21,9 +21,17 @@ export interface ScheduledReport {
     report_ids: string[];
     time: string;
     days: string[];
+    start_date?: string | null;
+    end_date?: string | null;
     recipient_name?: string;
     recipient_email?: string;
     workspace_name?: string;
+}
+
+export interface ReportMasterOption {
+    value: string;
+    label: string;
+    category?: string;
 }
 
 export const scheduleService = {
@@ -79,7 +87,12 @@ export const scheduleService = {
         return response.data;
     },
     
-    // Master Reports (Static for now as requested)
+    // Master Reports (Fetched from DB master table, with static fallback)
+    fetchReportOptions: async (): Promise<{ status: string; data: ReportMasterOption[] }> => {
+        const response = await axios.get(getUrl('/scheduled-report-options'));
+        return response.data;
+    },
+
     getReportOptions: () => {
         return [
             { id: '1', name: 'Year Wise Sales Comparison' },
