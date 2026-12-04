@@ -43,15 +43,15 @@ const Y_AXIS_LABEL_MAP: Record<string, string> = {
 
 // Custom YAxis tick component with hover title to reveal the full untruncated name
 const CustomYAxisTick = (props: any) => {
-  const { x, y, payload } = props;
+  const { x, y, payload, tickX = -145, maxChars = 21 } = props;
   const fullName = String(payload?.value ?? "");
-  const displayName = fullName.length > 21 ? `${fullName.substring(0, 21)}...` : fullName;
+  const displayName = fullName.length > maxChars ? `${fullName.substring(0, maxChars)}...` : fullName;
 
   return (
     <g transform={`translate(${x},${y})`}>
       <title>{fullName}</title>
       <text
-        x={-144}
+        x={tickX}
         y={3}
         textAnchor="start"
         fill="#334155"
@@ -139,6 +139,15 @@ export const TopBottomPerformanceChart = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [topData, setTopData] = useState<any[]>([]);
   const [bottomData, setBottomData] = useState<any[]>([]);
+  const [isCompact, setIsCompact] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsCompact(window.innerWidth < 640);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -203,6 +212,21 @@ export const TopBottomPerformanceChart = () => {
       rank: item.rank ?? idx + 1,
     }));
 
+    const maxCharsLimit = isCompact ? 12 : 18;
+    const longestNameLen = chartData.reduce(
+      (mx, it) => Math.max(mx, String(it.name || "").length),
+      0
+    );
+    const displayChars =
+      longestNameLen > maxCharsLimit
+        ? maxCharsLimit + 3
+        : Math.max(5, longestNameLen);
+    const dynamicYWidth = Math.max(
+      58,
+      Math.min(isCompact ? 120 : 165, Math.round(displayChars * 6.8 + 16))
+    );
+    const dynamicTickX = -(dynamicYWidth - 8);
+
     return (
       <div className="bg-slate-50/50 rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col h-[400px]">
         <div className="flex items-center justify-between mb-3 gap-2">
@@ -211,7 +235,15 @@ export const TopBottomPerformanceChart = () => {
           </h3>
         </div>
 
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 flex items-stretch">
+          {!isLoading && chartData.length > 0 && (
+            <div className="flex items-center justify-center w-5 shrink-0 select-none">
+              <span className="-rotate-90 whitespace-nowrap text-[11px] font-semibold text-slate-500">
+                {yAxisLabel}
+              </span>
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
@@ -225,7 +257,7 @@ export const TopBottomPerformanceChart = () => {
               <BarChart
                 data={chartData}
                 layout="vertical"
-                margin={{ top: 10, right: 25, left: 28, bottom: 25 }}
+                margin={{ top: 10, right: 20, left: 6, bottom: 25 }}
               >
                 <CartesianGrid
                   vertical={true}
@@ -250,19 +282,12 @@ export const TopBottomPerformanceChart = () => {
                 <YAxis
                   type="category"
                   dataKey="name"
-                  tick={<CustomYAxisTick />}
+                  tick={<CustomYAxisTick tickX={dynamicTickX} maxChars={maxCharsLimit} />}
                   axisLine={{ stroke: "#475569", strokeWidth: 1 }}
                   tickLine={false}
-                  tickMargin={5}
-                  width={150}
-                >
-                  <Label
-                    value={yAxisLabel}
-                    angle={-90}
-                    position="left"
-                    style={{ textAnchor: "middle", fill: "#64748b", fontSize: 11, fontWeight: 600 }}
-                  />
-                </YAxis>
+                  tickMargin={4}
+                  width={dynamicYWidth}
+                />
                 <RechartsTooltip
                   wrapperStyle={{ zIndex: 1000 }}
                   cursor={{ fill: "#f8fafc" }}
@@ -289,6 +314,7 @@ export const TopBottomPerformanceChart = () => {
               </BarChart>
             </ResponsiveContainer>
           )}
+          </div>
         </div>
       </div>
     );
