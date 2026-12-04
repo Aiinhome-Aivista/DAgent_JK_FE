@@ -45,15 +45,15 @@ const Y_AXIS_LABEL_MAP: Record<string, string> = {
 const CustomYAxisTick = (props: any) => {
   const { x, y, payload } = props;
   const fullName = String(payload?.value ?? "");
-  const displayName = fullName.length > 13 ? `${fullName.substring(0, 13)}...` : fullName;
+  const displayName = fullName.length > 21 ? `${fullName.substring(0, 21)}...` : fullName;
 
   return (
     <g transform={`translate(${x},${y})`}>
       <title>{fullName}</title>
       <text
-        x={-6}
+        x={-144}
         y={3}
-        textAnchor="end"
+        textAnchor="start"
         fill="#334155"
         fontSize={10}
         fontWeight={700}
@@ -225,7 +225,7 @@ export const TopBottomPerformanceChart = () => {
               <BarChart
                 data={chartData}
                 layout="vertical"
-                margin={{ top: 10, right: 25, left: 35, bottom: 25 }}
+                margin={{ top: 10, right: 25, left: 28, bottom: 25 }}
               >
                 <CartesianGrid
                   vertical={true}
@@ -254,7 +254,7 @@ export const TopBottomPerformanceChart = () => {
                   axisLine={{ stroke: "#475569", strokeWidth: 1 }}
                   tickLine={false}
                   tickMargin={5}
-                  width={115}
+                  width={150}
                 >
                   <Label
                     value={yAxisLabel}
