@@ -6,9 +6,12 @@ import { useSessionId, queuedFetch } from "./dashboardHooks";
 import { Loader2 } from "lucide-react";
 
 
+const AVAILABLE_YEARS = ["2026", "2025", "2024"];
+
 export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | null; region?: string | null }) => {
   const [data, setData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [selectedYear, setSelectedYear] = useState<string>("2026");
   const sessionId = useSessionId();
 
 
@@ -20,7 +23,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
           setIsLoading(false);
           return;
         }
-        const url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.CATEGORY_SALES}?session_id=${sessionId}${zone ? `&zone=${encodeURIComponent(zone)}` : ''}${region ? `&region=${encodeURIComponent(region)}` : ''}`;
+        const url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.CATEGORY_SALES}?session_id=${sessionId}&year=${encodeURIComponent(selectedYear)}${zone ? `&zone=${encodeURIComponent(zone)}` : ''}${region ? `&region=${encodeURIComponent(region)}` : ''}`;
         const response = await queuedFetch(url);
         const json = await response.json();
 
@@ -47,18 +50,45 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
       }
     };
     fetchData();
-  }, [sessionId, zone, region]);
+  }, [sessionId, zone, region, selectedYear]);
 
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[300px]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-start gap-3 mb-6">
-        <h3 className="text-slate-800 font-bold text-lg text-left">
-          Category Sales
-        </h3>
-        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-          2026
-        </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-3">
+          <h3 className="text-slate-800 font-bold text-lg text-left">
+            Category Sales
+          </h3>
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+            {selectedYear}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 shrink-0 self-start sm:self-auto">
+          <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
+            Years:
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            {AVAILABLE_YEARS.map((year) => {
+              const isSelected = selectedYear === year;
+              return (
+                <button
+                  key={year}
+                  type="button"
+                  onClick={() => setSelectedYear(year)}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition-all border shrink-0 cursor-pointer ${
+                    isSelected
+                      ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
+                      : "border-transparent text-slate-400 hover:bg-slate-100"
+                  }`}
+                >
+                  {year}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       <div className="flex-1 min-h-[200px] flex items-center justify-center">
