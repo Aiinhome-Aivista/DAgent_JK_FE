@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   Calendar as CalendarIcon,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Check,
 } from "lucide-react";
+import { useAvailableYears } from "./dashboardHooks";
 
 export interface PeriodFilterValue {
   mode: "month" | "date_range";
@@ -55,6 +56,20 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
   const [calMonth, setCalMonth] = useState<number>(new Date().getMonth() + 1);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const { availableYears } = useAvailableYears();
+
+  const yearOptions = useMemo(() => {
+    const parsed = (availableYears || [])
+      .map((y: any) => {
+        const val = typeof y === "object" && y !== null ? (y.value ?? y.label) : y;
+        return parseInt(String(val).trim(), 10);
+      })
+      .filter((n: number) => !isNaN(n) && n > 2000);
+    return Array.from(new Set(parsed)).sort((a, b) => b - a);
+  }, [availableYears]);
+
+  const minYear = yearOptions[yearOptions.length - 1] ?? calYear;
+  const maxYear = yearOptions[0] ?? calYear;
 
   // Synchronize state when popover opens or prop changes
   useEffect(() => {
@@ -187,12 +202,18 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
   const handlePrevCalMonth = () => {
     if (calMonth > 1) {
       setCalMonth((prev) => prev - 1);
+    } else if (calYear > minYear) {
+      setCalYear((prev) => prev - 1);
+      setCalMonth(12);
     }
   };
 
   const handleNextCalMonth = () => {
     if (calMonth < 12) {
       setCalMonth((prev) => prev + 1);
+    } else if (calYear < maxYear) {
+      setCalYear((prev) => prev + 1);
+      setCalMonth(1);
     }
   };
 
@@ -413,7 +434,7 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      disabled={calMonth <= 1}
+                      disabled={calYear <= minYear && calMonth <= 1}
                       onClick={handlePrevCalMonth}
                       className="p-1 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
                       title="Previous Month"
@@ -439,15 +460,27 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                         <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
                       </div>
 
-                      {/* Fixed Year 2026 (Plain text, no selector box) */}
-                      <span className="text-xs font-bold text-slate-600 select-none">
-                        2026
-                      </span>
+                      {/* Dynamic Year Selector Box (matching Key Metrics) */}
+                      <div className="relative border border-slate-200 rounded-lg px-3 py-1 bg-white shadow-2xs hover:border-indigo-400 transition-colors flex items-center gap-1.5 cursor-pointer">
+                        <select
+                          value={calYear}
+                          onChange={(e) => setCalYear(Number(e.target.value))}
+                          className="text-xs font-bold text-slate-800 bg-transparent border-0 focus:outline-none cursor-pointer pr-4 appearance-none"
+                          title="Click to select year"
+                        >
+                          {yearOptions.map((yr) => (
+                            <option key={yr} value={yr}>
+                              {yr}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
+                      </div>
                     </div>
 
                     <button
                       type="button"
-                      disabled={calMonth >= 12}
+                      disabled={calYear >= maxYear && calMonth >= 12}
                       onClick={handleNextCalMonth}
                       className="p-1 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed rounded text-slate-600 cursor-pointer"
                       title="Next Month"

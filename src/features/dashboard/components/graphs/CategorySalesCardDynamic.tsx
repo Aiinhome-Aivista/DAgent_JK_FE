@@ -1,18 +1,27 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { defaultConfig, API_ENDPOINTS } from "@/src/services/api.config";
-import { useSessionId, queuedFetch } from "./dashboardHooks";
+import { useSessionId, queuedFetch, useAvailableYears } from "./dashboardHooks";
 
 
 import { Loader2 } from "lucide-react";
 
-
-const AVAILABLE_YEARS = ["2026", "2025", "2024"];
 
 export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | null; region?: string | null }) => {
   const [data, setData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const sessionId = useSessionId();
+  const { availableYears } = useAvailableYears();
+
+  const yearOptions = useMemo(() => {
+    const parsed = (availableYears || [])
+      .map((y: any) => {
+        const val = typeof y === "object" && y !== null ? (y.value ?? y.label) : y;
+        return String(val).trim();
+      })
+      .filter((y: string) => y && y.toUpperCase() !== "ALL" && /^\d{4}$/.test(y));
+    return Array.from(new Set(parsed)).sort((a, b) => Number(b) - Number(a));
+  }, [availableYears]);
 
 
   useEffect(() => {
@@ -65,30 +74,32 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 shrink-0 self-start sm:self-auto">
-          <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
-            Years:
-          </span>
-          <div className="flex items-center gap-1 shrink-0">
-            {AVAILABLE_YEARS.map((year) => {
-              const isSelected = selectedYear === year;
-              return (
-                <button
-                  key={year}
-                  type="button"
-                  onClick={() => setSelectedYear(year)}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition-all border shrink-0 cursor-pointer ${
-                    isSelected
-                      ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
-                      : "border-transparent text-slate-400 hover:bg-slate-100"
-                  }`}
-                >
-                  {year}
-                </button>
-              );
-            })}
+        {yearOptions.length > 0 && (
+          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 shrink-0 self-start sm:self-auto">
+            <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
+              Years:
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              {yearOptions.map((year) => {
+                const isSelected = selectedYear === year;
+                return (
+                  <button
+                    key={year}
+                    type="button"
+                    onClick={() => setSelectedYear(year)}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded transition-all border shrink-0 cursor-pointer ${
+                      isSelected
+                        ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
+                        : "border-transparent text-slate-400 hover:bg-slate-100"
+                    }`}
+                  >
+                    {year}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="flex-1 min-h-[200px] flex items-center justify-center">
