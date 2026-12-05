@@ -5,6 +5,7 @@ import { Loader2, Download, Calendar } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiService } from "@/src/services/api.service";
 import { SalesSummaryPeriodFilter, PeriodFilterValue } from "./SalesSummaryPeriodFilter";
+import { RobotReadingLoader } from "./RobotReadingLoader";
 
 interface ZoneWiseAchievementRow {
   zone: string;
@@ -70,6 +71,7 @@ export const ZoneWiseSalesAchievementCard = () => {
     selectedYear: curYrNum,
     label: `${curMoName} ${curYrNum}`,
   });
+  const [pendingDateRange, setPendingDateRange] = useState<PeriodFilterValue | null>(null);
   const [meta, setMeta] = useState<MetaInfo>({
     month_abbr: curMoName,
     prev_year_label: `${curMoName}-${String(curYrNum - 1).slice(-2)} Actual`,
@@ -144,7 +146,32 @@ export const ZoneWiseSalesAchievementCard = () => {
     if (newVal.selectedMonths && newVal.selectedMonths.length === 1) {
       setSelectedMonthNo(newVal.selectedMonths[0]);
     }
+    if (newVal.mode === "date_range") {
+      setPendingDateRange(newVal);
+      return;
+    }
+    setPendingDateRange(null);
     fetchData(newVal);
+  };
+
+  const handleConfirmDateRange = () => {
+    if (!pendingDateRange) return;
+    const confirmed = pendingDateRange;
+    setPendingDateRange(null);
+    fetchData(confirmed);
+  };
+
+  const handleCancelDateRange = () => {
+    const defaultVal: PeriodFilterValue = {
+      mode: "month",
+      selectedMonths: [curMoNum],
+      selectedYear: curYrNum,
+      label: `${curMoName} ${curYrNum}`,
+    };
+    setPendingDateRange(null);
+    setPeriodFilter(defaultVal);
+    setSelectedMonthNo(curMoNum);
+    fetchData(defaultVal);
   };
 
   const handleDownload = async (e: React.MouseEvent) => {
@@ -208,11 +235,37 @@ export const ZoneWiseSalesAchievementCard = () => {
 
       {/* Table Content Area */}
       <div className="overflow-x-auto rounded-b-2xl" style={{ maxHeight: "420px" }}>
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center min-h-[220px]">
-            <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-            <span className="text-xs text-slate-500 mt-2 font-medium">Calculating zone-wise achievement metrics...</span>
+        {pendingDateRange ? (
+          <div className="flex flex-col items-center justify-center min-h-[220px] p-6 text-center gap-4">
+            <p className="max-w-lg text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              Hi, you have asked for details about a particular date. I will need some time to read the enormous dataset and fetch the relevant details for you. Are you willing to give me a few minutes?
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleCancelDateRange}
+                className="px-5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDateRange}
+                className="px-5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors cursor-pointer"
+              >
+                Yes
+              </button>
+            </div>
           </div>
+        ) : isLoading ? (
+          periodFilter.mode === "date_range" ? (
+            <RobotReadingLoader message="Calculating zone-wise achievement metrics..." />
+          ) : (
+            <div className="flex flex-col items-center justify-center min-h-[220px]">
+              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+              <span className="text-xs text-slate-500 mt-2 font-medium">Calculating zone-wise achievement metrics...</span>
+            </div>
+          )
         ) : data.length > 0 ? (
           <table className="w-full text-xs border-collapse min-w-[700px] bg-white">
             <thead>

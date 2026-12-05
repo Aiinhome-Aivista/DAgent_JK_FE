@@ -5,6 +5,7 @@ import { Loader2, Download, ChevronLeft, ChevronRight, Calendar } from "lucide-r
 import toast from "react-hot-toast";
 import { apiService } from "@/src/services/api.service";
 import { SalesSummaryPeriodFilter, PeriodFilterValue } from "./SalesSummaryPeriodFilter";
+import { RobotReadingLoader } from "./RobotReadingLoader";
 
 const TABS = [
   { id: "s1", label: "Sheet 1", title: "Domestic Sales Value Achievement" },
@@ -237,6 +238,7 @@ export const DomesticSalesValueAchievementCard = () => {
     selectedYear: curYrNum,
     label: `${curMoName} ${curYrNum}`,
   });
+  const [pendingDateRange, setPendingDateRange] = useState<PeriodFilterValue | null>(null);
   const [meta, setMeta] = useState<MetaInfo>({
     month_abbr: curMoName,
     prev_year_label: `${curMoName}-${String(curYrNum - 1).slice(-2)} Actual`,
@@ -482,20 +484,49 @@ export const DomesticSalesValueAchievementCard = () => {
     }
   }, [sessionId, activeTabIndex]);
 
+  const triggerSheetFetch = (val: PeriodFilterValue) => {
+    if (activeTabIndex === 0) {
+      fetchSheet1Data(val);
+    } else if (activeTabIndex === 1) {
+      fetchSheet2Data(val);
+    } else if (activeTabIndex === 2) {
+      fetchSheet3Data(val);
+    } else if (activeTabIndex === 3) {
+      fetchSheet4Data(val);
+    }
+  };
+
   const handlePeriodFilterChange = (newVal: PeriodFilterValue) => {
     setPeriodFilter(newVal);
     if (newVal.selectedMonths && newVal.selectedMonths.length === 1) {
       setSelectedMonthNo(newVal.selectedMonths[0]);
     }
-    if (activeTabIndex === 0) {
-      fetchSheet1Data(newVal);
-    } else if (activeTabIndex === 1) {
-      fetchSheet2Data(newVal);
-    } else if (activeTabIndex === 2) {
-      fetchSheet3Data(newVal);
-    } else if (activeTabIndex === 3) {
-      fetchSheet4Data(newVal);
+    if (newVal.mode === "date_range") {
+      setPendingDateRange(newVal);
+      return;
     }
+    setPendingDateRange(null);
+    triggerSheetFetch(newVal);
+  };
+
+  const handleConfirmDateRange = () => {
+    if (!pendingDateRange) return;
+    const confirmed = pendingDateRange;
+    setPendingDateRange(null);
+    triggerSheetFetch(confirmed);
+  };
+
+  const handleCancelDateRange = () => {
+    const defaultVal: PeriodFilterValue = {
+      mode: "month",
+      selectedMonths: [curMoNum],
+      selectedYear: curYrNum,
+      label: `${curMoName} ${curYrNum}`,
+    };
+    setPendingDateRange(null);
+    setPeriodFilter(defaultVal);
+    setSelectedMonthNo(curMoNum);
+    triggerSheetFetch(defaultVal);
   };
 
   const handleDownload = async (e: React.MouseEvent) => {
@@ -609,13 +640,39 @@ export const DomesticSalesValueAchievementCard = () => {
 
       {/* Sheet Content Area */}
       <div className="overflow-x-auto rounded-b-2xl" style={{ maxHeight: "360px" }}>
-        {activeTabIndex === 0 ? (
+        {pendingDateRange ? (
+          <div className="flex flex-col items-center justify-center min-h-[220px] p-6 text-center gap-4">
+            <p className="max-w-lg text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+              Hi, you have asked for details about a particular date. I will need some time to read the enormous dataset and fetch the relevant details for you. Are you willing to give me a few minutes?
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleCancelDateRange}
+                className="px-5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDateRange}
+                className="px-5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition-colors cursor-pointer"
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        ) : activeTabIndex === 0 ? (
           /* ================= SHEET 1: Domestic Sales Value Achievement ================= */
           isSheet1Loading ? (
-            <div className="flex flex-col items-center justify-center min-h-[200px]">
-              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-              <span className="text-xs text-slate-500 mt-2 font-medium">Calculating achievement metrics...</span>
-            </div>
+            periodFilter.mode === "date_range" ? (
+              <RobotReadingLoader message="Calculating achievement metrics..." />
+            ) : (
+              <div className="flex flex-col items-center justify-center min-h-[200px]">
+                <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+                <span className="text-xs text-slate-500 mt-2 font-medium">Calculating achievement metrics...</span>
+              </div>
+            )
           ) : sheet1Data.length > 0 ? (
             <table className="w-full text-xs border-collapse min-w-[700px] bg-white">
               <thead>
@@ -725,10 +782,14 @@ export const DomesticSalesValueAchievementCard = () => {
         ) : activeTabIndex === 1 ? (
           /* ================= SHEET 2: Sales Number's ================= */
           isSheet2Loading ? (
-            <div className="flex flex-col items-center justify-center min-h-[200px]">
-              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-              <span className="text-xs text-slate-500 mt-2 font-medium">Calculating sales numbers by category...</span>
-            </div>
+            periodFilter.mode === "date_range" ? (
+              <RobotReadingLoader message="Calculating sales numbers by category..." />
+            ) : (
+              <div className="flex flex-col items-center justify-center min-h-[200px]">
+                <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+                <span className="text-xs text-slate-500 mt-2 font-medium">Calculating sales numbers by category...</span>
+              </div>
+            )
           ) : sheet2Data.length > 0 ? (
             <table className="w-full text-xs border-collapse min-w-[850px] bg-white">
               <thead>
@@ -831,10 +892,14 @@ export const DomesticSalesValueAchievementCard = () => {
         ) : activeTabIndex === 2 ? (
           /* ================= SHEET 3: Sales Report by Values ================= */
           isSheet3Loading ? (
-            <div className="flex flex-col items-center justify-center min-h-[200px]">
-              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-              <span className="text-xs text-slate-500 mt-2 font-medium">Calculating zone sales by value...</span>
-            </div>
+            periodFilter.mode === "date_range" ? (
+              <RobotReadingLoader message="Calculating zone sales by value..." />
+            ) : (
+              <div className="flex flex-col items-center justify-center min-h-[200px]">
+                <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+                <span className="text-xs text-slate-500 mt-2 font-medium">Calculating zone sales by value...</span>
+              </div>
+            )
           ) : sheet3Data.length > 0 ? (
             <table className="w-full text-xs border-collapse min-w-[980px] bg-white">
               <thead>
@@ -978,10 +1043,14 @@ export const DomesticSalesValueAchievementCard = () => {
         ) : activeTabIndex === 3 ? (
           /* ================= SHEET 4: Sales Summary in No's & Values ================= */
           isSheet4Loading ? (
-            <div className="flex flex-col items-center justify-center min-h-[200px]">
-              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-              <span className="text-xs text-slate-500 mt-2 font-medium">Calculating zone sales summary in numbers & values...</span>
-            </div>
+            periodFilter.mode === "date_range" ? (
+              <RobotReadingLoader message="Calculating zone sales summary in numbers & values..." />
+            ) : (
+              <div className="flex flex-col items-center justify-center min-h-[200px]">
+                <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+                <span className="text-xs text-slate-500 mt-2 font-medium">Calculating zone sales summary in numbers & values...</span>
+              </div>
+            )
           ) : sheet4Data.length > 0 ? (
             <table className="w-full text-xs border-collapse min-w-[1400px] bg-white">
               <thead>
