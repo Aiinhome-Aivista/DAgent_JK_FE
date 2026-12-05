@@ -666,11 +666,11 @@ export const DomesticSalesValueAchievementCard = () => {
           /* ================= SHEET 1: Domestic Sales Value Achievement ================= */
           isSheet1Loading ? (
             periodFilter.mode === "date_range" ? (
-              <RobotReadingLoader message="Calculating achievement metrics..." />
+              <RobotReadingLoader message="Calculating domestic sales value achievement..." />
             ) : (
               <div className="flex flex-col items-center justify-center min-h-[200px]">
                 <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-                <span className="text-xs text-slate-500 mt-2 font-medium">Calculating achievement metrics...</span>
+                <span className="text-xs text-slate-500 mt-2 font-medium">Calculating domestic sales value achievement...</span>
               </div>
             )
           ) : sheet1Data.length > 0 ? (
