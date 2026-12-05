@@ -26,11 +26,6 @@ interface SalesSummaryPeriodFilterProps {
   masterMonths?: Array<{ month_no: number; month_name: string }>;
 }
 
-const DEFAULT_MONTH_NAMES = [
-  "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-  "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
-];
-
 export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> = ({
   value,
   onChange,
@@ -56,7 +51,7 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
   const [calMonth, setCalMonth] = useState<number>(new Date().getMonth() + 1);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const { availableYears } = useAvailableYears();
+  const { availableYears, availableMonths } = useAvailableYears();
 
   const yearOptions = useMemo(() => {
     const parsed = (availableYears || [])
@@ -97,10 +92,29 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
     };
   }, [isOpen]);
 
-  // Months dictionary
-  const monthsList = masterMonths && masterMonths.length === 12
-    ? masterMonths
-    : DEFAULT_MONTH_NAMES.map((name, i) => ({ month_no: i + 1, month_name: name }));
+  // Months dictionary (from masterMonths prop or dynamic /available-years API)
+  const monthsList = useMemo(() => {
+    if (masterMonths && masterMonths.length > 0) {
+      return masterMonths;
+    }
+    return (availableMonths || [])
+      .filter((m: any) => {
+        if (typeof m === "object" && m !== null) {
+          const lbl = String(m.label ?? m.name ?? "").trim().toUpperCase();
+          const val = String(m.value ?? "").trim().toUpperCase();
+          return lbl !== "ALL" && val !== "ALL";
+        }
+        return String(m).trim().toUpperCase() !== "ALL";
+      })
+      .map((m: any, idx: number) => {
+        if (typeof m === "object" && m !== null) {
+          const month_no = typeof m.value === "number" ? m.value : parseInt(m.value, 10) || idx + 1;
+          const month_name = String(m.label || m.name || m.value).toUpperCase();
+          return { month_no, month_name };
+        }
+        return { month_no: idx + 1, month_name: String(m).toUpperCase() };
+      });
+  }, [masterMonths, availableMonths]);
 
   // Helper to format label
   const buildLabel = (
@@ -451,9 +465,9 @@ export const SalesSummaryPeriodFilter: React.FC<SalesSummaryPeriodFilterProps> =
                           className="text-xs font-bold text-slate-800 bg-transparent border-0 focus:outline-none cursor-pointer pr-4 appearance-none"
                           title="Click to select month"
                         >
-                          {DEFAULT_MONTH_NAMES.map((mName, idx) => (
-                            <option key={idx + 1} value={idx + 1}>
-                              {mName}
+                          {monthsList.map((m) => (
+                            <option key={m.month_no} value={m.month_no}>
+                              {m.month_name}
                             </option>
                           ))}
                         </select>
