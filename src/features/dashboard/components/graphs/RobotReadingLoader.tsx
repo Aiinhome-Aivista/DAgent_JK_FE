@@ -28,6 +28,7 @@ export const RobotReadingLoader: React.FC<RobotReadingLoaderProps> = ({
     return () => clearInterval(timer);
   }, []);
 
+  const animHeight = compact ? 130 : 185;
   const currentStage = ANIMATION_STAGES[stageIdx];
 
   return (
@@ -36,11 +37,27 @@ export const RobotReadingLoader: React.FC<RobotReadingLoaderProps> = ({
         compact ? "py-4 px-2 min-h-[160px]" : "py-5 px-4 min-h-[240px]"
       }`}
     >
-      <Lottie
-        animationData={currentStage.data}
-        loop={true}
-        style={{ height: compact ? 130 : 185 }}
-      />
+      {/* Pre-mount all 3 Lottie animations and crossfade opacity so switching stages never causes a white flash */}
+      <div
+        className="relative flex items-center justify-center w-[220px]"
+        style={{ height: animHeight }}
+      >
+        {ANIMATION_STAGES.map((stage, idx) => (
+          <div
+            key={idx}
+            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
+              idx === stageIdx ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            <Lottie
+              animationData={stage.data}
+              loop={true}
+              style={{ height: animHeight, width: 220 }}
+            />
+          </div>
+        ))}
+      </div>
+
       <h3 className="text-xs sm:text-sm font-bold text-indigo-700 mt-1 text-center">
         {message}
       </h3>
