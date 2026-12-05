@@ -358,7 +358,15 @@ export const ChatWindow = ({
                 {followUpQuestions.length > 0 &&
                   !isLoading &&
                   !isFetchingSuggestions &&
-                  followUpQuestions.map((q, i) => (
+                  (messages.length <= 1
+                    ? [
+                        "Customer Churn & Last 3 Months Dealer Sales Behaviour",
+                        ...followUpQuestions.filter(
+                          (fq) => !fq.toLowerCase().includes("customer churn")
+                        ),
+                      ]
+                    : followUpQuestions
+                  ).map((q, i) => (
                     <motion.button
                       key={i}
                       initial={{ opacity: 0, x: 10 }}
