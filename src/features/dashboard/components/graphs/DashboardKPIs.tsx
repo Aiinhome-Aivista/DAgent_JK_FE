@@ -41,7 +41,7 @@ export const DashboardKPIs = () => {
   ]);
 
   // Dynamic filters from backend API /available-years
-  const { availableYears, availableMonths } = useAvailableYears();
+  const { availableYears, availableMonths, availableQuarters } = useAvailableYears();
 
   const dynamicYears = useMemo(() => {
     const list = (availableYears || [])
@@ -430,14 +430,11 @@ export const DashboardKPIs = () => {
       } else {
         filter = { year: selectedYear, months: sorted };
         const jsonStr = JSON.stringify(sorted);
-        if (jsonStr === JSON.stringify([1, 2, 3])) {
-          label = `Q1 (Jan-Mar) ${selectedYear}`;
-        } else if (jsonStr === JSON.stringify([4, 5, 6])) {
-          label = `Q2 (Apr-Jun) ${selectedYear}`;
-        } else if (jsonStr === JSON.stringify([7, 8, 9])) {
-          label = `Q3 (Jul-Sep) ${selectedYear}`;
-        } else if (jsonStr === JSON.stringify([10, 11, 12])) {
-          label = `Q4 (Oct-Dec) ${selectedYear}`;
+        const matchedQuarter = (availableQuarters || []).find(
+          (q) => JSON.stringify([...q.months].sort((a, b) => a - b)) === jsonStr
+        );
+        if (matchedQuarter) {
+          label = `${matchedQuarter.label} ${selectedYear}`;
         } else {
           const names = sorted.map((num) => dynamicMonths.find((m) => m.num === num)?.name || num);
           label = `${names.slice(0, 3).join(", ")}${names.length > 3 ? "..." : ""} ${selectedYear}`;
@@ -672,38 +669,35 @@ export const DashboardKPIs = () => {
                   </div>
                 </div>
 
-                {/* Quarter Shortcuts */}
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    Quarter Shortcuts
-                  </span>
-                  <div className="grid grid-cols-4 gap-1">
-                    {[
-                      { name: "Q1", label: "Q1 (Jan-Mar)", months: [1, 2, 3] },
-                      { name: "Q2", label: "Q2 (Apr-Jun)", months: [4, 5, 6] },
-                      { name: "Q3", label: "Q3 (Jul-Sep)", months: [7, 8, 9] },
-                      { name: "Q4", label: "Q4 (Oct-Dec)", months: [10, 11, 12] },
-                    ].map((q) => {
-                      const isQActive =
-                        JSON.stringify([...selectedMonths].sort((a, b) => a - b)) ===
-                        JSON.stringify(q.months);
-                      return (
-                        <button
-                          key={q.name}
-                          type="button"
-                          onClick={() => handleSelectQuarter(q.months, q.name)}
-                          className={`py-1 text-[10px] font-semibold rounded-md border text-center transition-all cursor-pointer ${
-                            isQActive
-                              ? "bg-indigo-600 border-indigo-600 text-white shadow-xs"
-                              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          {q.name}
-                        </button>
-                      );
-                    })}
+                {/* Quarter Shortcuts (Dynamic from /available-years) */}
+                {availableQuarters.length > 0 && (
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      Quarter Shortcuts
+                    </span>
+                    <div className="grid grid-cols-4 gap-1">
+                      {availableQuarters.map((q) => {
+                        const isQActive =
+                          JSON.stringify([...selectedMonths].sort((a, b) => a - b)) ===
+                          JSON.stringify([...q.months].sort((a, b) => a - b));
+                        return (
+                          <button
+                            key={q.name}
+                            type="button"
+                            onClick={() => handleSelectQuarter(q.months, q.name)}
+                            className={`py-1 text-[10px] font-semibold rounded-md border text-center transition-all cursor-pointer ${
+                              isQActive
+                                ? "bg-indigo-600 border-indigo-600 text-white shadow-xs"
+                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                            }`}
+                          >
+                            {q.name}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Dynamic Month Grid (Multi-Select) */}
                 <div>

@@ -347,6 +347,8 @@ export const useAvailableYears = () => {
 
   const [availableMonths, setAvailableMonths] = useState<FilterOption[]>([]);
 
+  const [availableQuarters, setAvailableQuarters] = useState<Array<{ name: string; label: string; months: number[] }>>([]);
+
 
   const [availableCustomerTypes, setAvailableCustomerTypes] = useState<
 
@@ -427,6 +429,8 @@ export const useAvailableYears = () => {
 
           setAvailableMonths(data.months || []);
 
+          setAvailableQuarters(data.quarters || []);
+
 
           setAvailableCustomerTypes(data.customer_types || []);
 
@@ -481,6 +485,9 @@ export const useAvailableYears = () => {
 
 
     availableMonths,
+
+
+    availableQuarters,
 
 
     availableCustomerTypes,
