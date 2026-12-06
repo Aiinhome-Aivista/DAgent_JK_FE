@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import Lottie from "lottie-react";
 import thinkingAnimation from "../../../../assets/robot-thinking.json";
+import chatbotAnimation from "../../../../assets/Robot - Modern cute chatbot.json";
 import readingAnimation from "../../../../assets/robot-reading.json";
-import analyzingAnimation from "../../../../assets/robot-analyzing.json";
 
 interface RobotReadingLoaderProps {
   message?: string;
@@ -11,8 +11,8 @@ interface RobotReadingLoaderProps {
 
 const ANIMATION_STAGES = [
   { data: thinkingAnimation, subtitle: "Scanning your date range request..." },
-  { data: readingAnimation, subtitle: "Reading the enormous dataset..." },
-  { data: analyzingAnimation, subtitle: "Analyzing and compiling metrics..." },
+  { data: chatbotAnimation, subtitle: "Reading the enormous dataset..." },
+  { data: readingAnimation, subtitle: "Analyzing and compiling metrics..." },
 ];
 
 export const RobotReadingLoader: React.FC<RobotReadingLoaderProps> = ({
