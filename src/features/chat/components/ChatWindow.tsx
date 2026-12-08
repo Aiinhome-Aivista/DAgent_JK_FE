@@ -347,10 +347,12 @@ export const ChatWindow = ({
                 Insights
               </h4>
 
-              {isFetchingSuggestions && !isLoading && (
+              {(isLoading || isFetchingSuggestions) && (
                 <div className="flex flex-col items-center justify-center w-full h-full flex-1 gap-3 text-xs text-[var(--text-secondary)] opacity-70">
                   <Loader2 className="w-5 h-5 animate-spin text-[var(--accent)]" />
-                  <span>Fetching insights…</span>
+                  <span>
+                    {isLoading ? "Generating insights…" : "Fetching insights…"}
+                  </span>
                 </div>
               )}
 
