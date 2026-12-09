@@ -944,7 +944,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-          <BarChart data={sortedData} margin={{ top: 10, right: 10, left: 55, bottom: 45 }}>
+          <BarChart data={sortedData} margin={{ top: 10, right: 20, left: 55, bottom: 45 }}>
 
 
 
@@ -964,7 +964,15 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              fontSize={12}
+              fontSize={11}
+
+
+
+              interval={sortedData.length <= 16 ? 0 : "preserveStartEnd"}
+
+
+
+              minTickGap={2}
 
 
 
@@ -1592,7 +1600,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-            <LineChart data={chartData} margin={{ top: 10, right: 10, left: 55, bottom: hasLegend ? 80 : 45 }}>
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 55, bottom: hasLegend ? 80 : 45 }}>
 
 
 
@@ -1612,7 +1620,19 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                fontSize={12}
+                fontSize={11}
+
+
+
+                interval={chartData.length <= 16 ? 0 : "preserveStartEnd"}
+
+
+
+                minTickGap={2}
+
+
+
+                padding={{ left: 10, right: 16 }}
 
 
 
