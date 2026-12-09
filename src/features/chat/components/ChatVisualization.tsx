@@ -167,6 +167,26 @@ const CsvExportCard = ({ visualization }: { visualization: Visualization }) => {
 
 const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualizationProps) => {
   const { type, data, title, columns, xKey = 'label', yKey = 'value' } = visualization;
+  const chartWrapRef = React.useRef<HTMLDivElement>(null);
+  const [chartWrapWidth, setChartWrapWidth] = React.useState<number>(600);
+
+  React.useEffect(() => {
+    const el = chartWrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    setChartWrapWidth(el.clientWidth || 600);
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0) {
+          setChartWrapWidth(entry.contentRect.width);
+        }
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const getScrollMinWidth = (pointCount: number) =>
+    pointCount > 6 ? `${Math.max(pointCount * 58, 420)}px` : '100%';
 
 
 
@@ -936,75 +956,35 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-      <div className="h-64 w-full" >
-
-
-
+      <div ref={chartWrapRef} className="h-64 w-full overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent" >
+        <div className="h-full w-full" style={{ minWidth: getScrollMinWidth(sortedData.length) }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
 
-
-
-          <BarChart data={sortedData} margin={{ top: 10, right: 20, left: 55, bottom: sortedData.length > 6 ? 60 : 45 }}>
-
-
+          <BarChart data={sortedData} margin={{ top: 10, right: 20, left: 55, bottom: 45 }}>
 
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.5} />
 
-
-
             <XAxis
-
-
 
               dataKey={resolvedXKey}
 
-
-
               stroke="var(--text-secondary)"
 
+              fontSize={11}
 
-
-              fontSize={10}
-
-
-
-              interval={sortedData.length <= 16 ? 0 : "preserveStartEnd"}
-
-
+              interval={sortedData.length <= 24 ? 0 : "preserveStartEnd"}
 
               minTickGap={2}
 
-
-
-              angle={sortedData.length > 6 ? -35 : 0}
-
-
-
-              textAnchor={sortedData.length > 6 ? "end" : "middle"}
-
-
-
-              height={sortedData.length > 6 ? 55 : 30}
-
-
-
               tickLine={false}
-
-
 
               axisLine={false}
 
-
-
-              tick={{ fill: 'var(--text-secondary)', fontSize: 10 }}
-
-
+              tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
 
               tickFormatter={formatXAxisTick}
 
-
-
-              label={{ value: xLabel, position: 'insideBottom', offset: sortedData.length > 6 ? -12 : -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
+              label={{ value: xLabel, position: 'insideBottom', offset: -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
 
 
 
@@ -1094,9 +1074,8 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
           </BarChart>
 
-
-
         </ResponsiveContainer>
+        </div>
 
 
 
@@ -1604,79 +1583,39 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-        <div className={`w-full ${hasLegend ? 'h-72' : 'h-64'}`} >
-
-
-
+        <div ref={chartWrapRef} className={`w-full overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent ${hasLegend ? 'h-72' : 'h-64'}`} >
+          <div className="h-full w-full" style={{ minWidth: getScrollMinWidth(chartData.length) }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
 
-
-
-            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 55, bottom: hasLegend ? 90 : (chartData.length > 6 ? 60 : 45) }}>
-
-
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 55, bottom: hasLegend ? 80 : 45 }}>
 
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.5} />
 
-
-
               <XAxis
-
-
 
                 dataKey={resolvedXKey}
 
-
-
                 stroke="var(--text-secondary)"
 
+                fontSize={11}
 
-
-                fontSize={10}
-
-
-
-                interval={chartData.length <= 16 ? 0 : "preserveStartEnd"}
-
-
+                interval={chartData.length <= 24 ? 0 : "preserveStartEnd"}
 
                 minTickGap={2}
 
-
-
-                angle={chartData.length > 6 ? -35 : 0}
-
-
-
-                textAnchor={chartData.length > 6 ? "end" : "middle"}
-
-
-
-                height={chartData.length > 6 ? 55 : 30}
-
-
-
                 padding={{ left: 10, right: 16 }}
-
-
 
                 tickLine={false}
 
-
-
                 axisLine={true}
 
-
-
-                tick={{ fill: 'var(--text-secondary)', fontSize: 10 }}
-
-
+                tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
 
                 tickFormatter={formatXAxisTick}
 
+                height={hasLegend ? 45 : 30}
 
-
-                label={{ value: xLabel, position: 'insideBottom', offset: hasLegend ? 15 : (chartData.length > 6 ? -12 : -25), fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
+                label={{ value: xLabel, position: 'insideBottom', offset: hasLegend ? 15 : -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
 
 
 
@@ -1842,9 +1781,8 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
             </LineChart>
 
-
-
           </ResponsiveContainer>
+          </div>
 
 
 
