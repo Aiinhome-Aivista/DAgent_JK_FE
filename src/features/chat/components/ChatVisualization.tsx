@@ -944,7 +944,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-          <BarChart data={sortedData} margin={{ top: 10, right: 20, left: 55, bottom: 45 }}>
+          <BarChart data={sortedData} margin={{ top: 10, right: 20, left: 55, bottom: sortedData.length > 6 ? 60 : 45 }}>
 
 
 
@@ -964,7 +964,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              fontSize={11}
+              fontSize={10}
 
 
 
@@ -976,6 +976,18 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
+              angle={sortedData.length > 6 ? -35 : 0}
+
+
+
+              textAnchor={sortedData.length > 6 ? "end" : "middle"}
+
+
+
+              height={sortedData.length > 6 ? 55 : 30}
+
+
+
               tickLine={false}
 
 
@@ -984,7 +996,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              tick={{ fill: 'var(--text-secondary)' }}
+              tick={{ fill: 'var(--text-secondary)', fontSize: 10 }}
 
 
 
@@ -992,7 +1004,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              label={{ value: xLabel, position: 'insideBottom', offset: -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
+              label={{ value: xLabel, position: 'insideBottom', offset: sortedData.length > 6 ? -12 : -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
 
 
 
@@ -1600,7 +1612,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 55, bottom: hasLegend ? 80 : 45 }}>
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 55, bottom: hasLegend ? 90 : (chartData.length > 6 ? 60 : 45) }}>
 
 
 
@@ -1620,7 +1632,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                fontSize={11}
+                fontSize={10}
 
 
 
@@ -1629,6 +1641,18 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
                 minTickGap={2}
+
+
+
+                angle={chartData.length > 6 ? -35 : 0}
+
+
+
+                textAnchor={chartData.length > 6 ? "end" : "middle"}
+
+
+
+                height={chartData.length > 6 ? 55 : 30}
 
 
 
@@ -1644,7 +1668,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                tick={{ fill: 'var(--text-secondary)' }}
+                tick={{ fill: 'var(--text-secondary)', fontSize: 10 }}
 
 
 
@@ -1652,11 +1676,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                height={hasLegend ? 45 : 30}
-
-
-
-                label={{ value: xLabel, position: 'insideBottom', offset: hasLegend ? 15 : -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
+                label={{ value: xLabel, position: 'insideBottom', offset: hasLegend ? 15 : (chartData.length > 6 ? -12 : -25), fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
 
 
 
