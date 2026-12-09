@@ -347,68 +347,64 @@ export const ChatWindow = ({
                 Insights
               </h4>
 
-              {(isLoading || isFetchingSuggestions) && (
-                <div className="flex flex-col items-center justify-center w-full h-full flex-1 gap-3 text-xs text-[var(--text-secondary)] opacity-70">
+              {isLoading || isFetchingSuggestions ? (
+                <div className="flex flex-col items-center justify-center w-full flex-1 gap-3 text-xs text-[var(--text-secondary)] opacity-70">
                   <Loader2 className="w-5 h-5 animate-spin text-[var(--accent)]" />
                   <span>
                     {isLoading ? "Generating insights…" : "Fetching insights…"}
                   </span>
                 </div>
+              ) : (
+                <div className="flex flex-col gap-2 overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent flex-1 pr-2">
+                  {followUpQuestions.length > 0 &&
+                    (messages.length <= 1
+                      ? [
+                          "Customer Churn & Last 3 Months Dealer Sales Behaviour",
+                          ...followUpQuestions.filter(
+                            (fq) => !fq.toLowerCase().includes("customer churn")
+                          ),
+                        ]
+                      : followUpQuestions
+                    ).map((q, i) => (
+                      <motion.button
+                        key={i}
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        onClick={() => {
+                          setChatInput("");
+                          sendMessage(q);
+                        }}
+                        className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
+                      >
+                        {q}
+                      </motion.button>
+                    ))}
+
+                  {followUpQuestions.length === 0 &&
+                    messages.length <= 1 &&
+                    [
+                      "Customer Churn & Last 3 Months Dealer Sales Behaviour",
+                      ...suggestedQuestions.filter(
+                        (sq) => !sq.toLowerCase().includes("customer churn")
+                      ),
+                    ].map((q, i) => (
+                      <motion.button
+                        key={i}
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        onClick={() => {
+                          setChatInput("");
+                          sendMessage(q);
+                        }}
+                        className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
+                      >
+                        {q}
+                      </motion.button>
+                    ))}
+                </div>
               )}
-
-              <div className="flex flex-col gap-2 overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent flex-1 pr-2">
-                {followUpQuestions.length > 0 &&
-                  !isLoading &&
-                  !isFetchingSuggestions &&
-                  (messages.length <= 1
-                    ? [
-                        "Customer Churn & Last 3 Months Dealer Sales Behaviour",
-                        ...followUpQuestions.filter(
-                          (fq) => !fq.toLowerCase().includes("customer churn")
-                        ),
-                      ]
-                    : followUpQuestions
-                  ).map((q, i) => (
-                    <motion.button
-                      key={i}
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.1 }}
-                      onClick={() => {
-                        setChatInput("");
-                        sendMessage(q);
-                      }}
-                      className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
-                    >
-                      {q}
-                    </motion.button>
-                  ))}
-
-                {followUpQuestions.length === 0 &&
-                  messages.length <= 1 &&
-                  !isLoading &&
-                  !isFetchingSuggestions &&
-                  [
-                    "Customer Churn & Last 3 Months Dealer Sales Behaviour",
-                    ...suggestedQuestions.filter(
-                      (sq) => !sq.toLowerCase().includes("customer churn")
-                    ),
-                  ].map((q, i) => (
-                    <motion.button
-                      key={i}
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.1 }}
-                      onClick={() => {
-                        setChatInput("");
-                        sendMessage(q);
-                      }}
-                      className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
-                    >
-                      {q}
-                    </motion.button>
-                  ))}
-              </div>
             </div>
           )}
         </div>
