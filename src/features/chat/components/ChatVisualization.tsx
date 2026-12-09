@@ -1036,7 +1036,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              wrapperStyle={{ zIndex: 100 }}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} isAnimationActive={false}
 
 
 
@@ -1235,7 +1235,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              wrapperStyle={{ zIndex: 100 }}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} isAnimationActive={false}
 
 
 
@@ -1667,7 +1667,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                wrapperStyle={{ zIndex: 100 }}
+                wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} isAnimationActive={false}
 
 
 
