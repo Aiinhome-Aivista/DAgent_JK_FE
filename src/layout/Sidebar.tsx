@@ -32,7 +32,7 @@ import { SidebarProps } from "../types/layout";
 import { useAuthContext } from "../context/AuthContext";
 import { SettingsModal } from "../features/settings/SettingsModal";
 import {
-  getOptimisticNewChat,
+  getOptimisticNewChats,
   subscribePendingChats,
   OptimisticNewChat,
 } from "../features/chat/hooks/useChat";
@@ -78,23 +78,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
   const [activeSessionName, setActiveSessionName] = React.useState<string | null>(() => localStorage.getItem("selected_query_session_name"));
   const [activeVisitNumber, setActiveVisitNumber] = React.useState<string | null>(() => localStorage.getItem("current_visit_number"));
-  const [optimisticNewChat, setOptimisticNewChat] = React.useState<OptimisticNewChat | null>(() => getOptimisticNewChat());
+  const [activeOptimisticScope, setActiveOptimisticScope] = React.useState<string | null>(() => localStorage.getItem("active_optimistic_scope"));
+  const [optimisticNewChats, setOptimisticNewChats] = React.useState<OptimisticNewChat[]>(() => getOptimisticNewChats());
 
   React.useEffect(() => {
     return subscribePendingChats(() => {
-      setOptimisticNewChat(getOptimisticNewChat());
+      setOptimisticNewChats(getOptimisticNewChats());
+      setActiveOptimisticScope(localStorage.getItem("active_optimistic_scope"));
     });
   }, []);
 
   React.useEffect(() => {
     setActiveSessionName(localStorage.getItem("selected_query_session_name"));
     setActiveVisitNumber(localStorage.getItem("current_visit_number"));
+    setActiveOptimisticScope(localStorage.getItem("active_optimistic_scope"));
   }, [chatKey, queryHistories]);
 
   React.useEffect(() => {
     const handleUpdate = () => {
       setActiveSessionName(localStorage.getItem("selected_query_session_name"));
       setActiveVisitNumber(localStorage.getItem("current_visit_number"));
+      setActiveOptimisticScope(localStorage.getItem("active_optimistic_scope"));
     };
     window.addEventListener("default-workspace-updated", handleUpdate);
     window.addEventListener("session-id-updated", handleUpdate);
@@ -536,6 +540,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                           localStorage.removeItem("selected_query_session_name");
                                           localStorage.removeItem("current_visit_number");
                                           localStorage.removeItem("is_default_chat");
+                                          localStorage.removeItem("active_optimistic_scope");
 
                                           // Fetch and expand the workspace history
                                           const sessions = await fetchWorkspaceHistory(workspace.id, workspace.session_id, true);
@@ -662,13 +667,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                             localStorage.removeItem(
                                               "is_default_chat",
                                             );
+                                            localStorage.removeItem(
+                                              "active_optimistic_scope",
+                                            );
                                             setInitialChatMessage(undefined);
                                             setActiveTab("chat");
                                             setChatKey(
                                               (prev: number) => prev + 1,
                                             );
                                           }}
-                                          className={`w-full flex items-center gap-2 p-2 rounded-lg transition-all text-[11px] font-bold cursor-pointer ${!localStorage.getItem("current_visit_number")
+                                          className={`w-full flex items-center gap-2 p-2 rounded-lg transition-all text-[11px] font-bold cursor-pointer ${!activeVisitNumber && !activeOptimisticScope
                                             ? "bg-[var(--accent)]/10 text-[var(--accent)]"
                                             : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
                                             }`}
@@ -757,13 +765,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                 return rawSessions.indexOf(b) - rawSessions.indexOf(a);
                                               });
 
-                                            const showOptimisticNew =
-                                              Boolean(optimisticNewChat) &&
-                                              workspace.id === selectedWorkspace?.id &&
-                                              !historySearch.trim() &&
-                                              (!optimisticNewChat?.sessionId || !workspace.session_id || optimisticNewChat.sessionId === workspace.session_id);
+                                            const workspaceOptimisticChats =
+                                              workspace.id === selectedWorkspace?.id && !historySearch.trim()
+                                                ? optimisticNewChats.filter(
+                                                    (opt) =>
+                                                      !opt.sessionId ||
+                                                      !workspace.session_id ||
+                                                      opt.sessionId === workspace.session_id
+                                                  )
+                                                : [];
 
-                                            return filteredSessions.length === 0 && !showOptimisticNew ? (
+                                            return filteredSessions.length === 0 && workspaceOptimisticChats.length === 0 ? (
                                               <div className="text-center py-6 border border-dashed border-[var(--border)] rounded-xl opacity-60">
                                                 <p className="text-[10px] text-[var(--text-secondary)]">
                                                   No sessions found
@@ -771,17 +783,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                               </div>
                                             ) : (
                                               <>
-                                                {showOptimisticNew && optimisticNewChat && (() => {
-                                                  const isOptimisticSelected = workspace.id === selectedWorkspace?.id && !activeVisitNumber;
+                                                {workspaceOptimisticChats.map((opt) => {
+                                                  const isOptimisticSelected =
+                                                    workspace.id === selectedWorkspace?.id &&
+                                                    activeOptimisticScope === opt.scopeId;
                                                   return (
                                                     <div
-                                                      key="optimistic-new-chat"
+                                                      key={opt.scopeId}
                                                       onClick={() => {
-                                                        localStorage.removeItem("selected_query_session");
-                                                        localStorage.removeItem("current_visit_number");
-                                                        localStorage.removeItem("current_chat_id");
-                                                        localStorage.removeItem("is_default_chat");
-                                                        localStorage.setItem("selected_query_session_name", optimisticNewChat.querySessionName);
+                                                        if (opt.resolvedVisit) {
+                                                          localStorage.removeItem("active_optimistic_scope");
+                                                          localStorage.setItem("current_visit_number", opt.resolvedVisit);
+                                                          localStorage.setItem("selected_query_session_name", opt.querySessionName);
+                                                          localStorage.removeItem("is_default_chat");
+                                                        } else {
+                                                          localStorage.removeItem("selected_query_session");
+                                                          localStorage.removeItem("current_visit_number");
+                                                          localStorage.removeItem("current_chat_id");
+                                                          localStorage.removeItem("is_default_chat");
+                                                          localStorage.setItem("active_optimistic_scope", opt.scopeId);
+                                                          localStorage.setItem("selected_query_session_name", opt.querySessionName);
+                                                        }
                                                         setActiveTab("chat");
                                                         setChatKey((prev: number) => prev + 1);
                                                       }}
@@ -806,18 +828,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                               : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
                                                           }`}
                                                         >
-                                                          {optimisticNewChat.querySessionName}
+                                                          {opt.querySessionName}
                                                         </div>
                                                       </div>
                                                     </div>
                                                   );
-                                                })()}
+                                                })}
                                                 {filteredSessions.map(
                                                  (session, idx) => {
                                                    const sessionVisitNo = session.querySessionId
                                                      ? String(session.querySessionId).replace("session_visit_", "").trim()
                                                      : "";
-                                                   const isSelected = workspace.id === selectedWorkspace?.id && (
+                                                   const isSelected = !activeOptimisticScope && workspace.id === selectedWorkspace?.id && (
                                                      activeVisitNumber && session.querySessionId
                                                        ? activeVisitNumber === sessionVisitNo
                                                        : Boolean(activeSessionName && session.querySessionName === activeSessionName)
@@ -829,6 +851,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                       idx
                                                     }
                                                     onClick={() => {
+                                                      localStorage.removeItem("active_optimistic_scope");
                                                       if (
                                                         session.querySessionHistory
                                                       ) {

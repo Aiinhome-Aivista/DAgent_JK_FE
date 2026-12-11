@@ -13,14 +13,16 @@ interface PendingChatEntry {
 }
 
 export interface OptimisticNewChat {
+  scopeId: string;
   sessionId?: string;
   querySessionName: string;
+  resolvedVisit?: string;
 }
 
 const pendingChats = new Map<string, PendingChatEntry>();
 const completedTurnsCache = new Map<string, any[]>();
 const pendingListeners = new Set<() => void>();
-let optimisticNewChat: OptimisticNewChat | null = null;
+const optimisticNewChats = new Map<string, OptimisticNewChat>();
 
 const notifyPendingListeners = () => {
   pendingListeners.forEach((cb) => {
@@ -30,7 +32,8 @@ const notifyPendingListeners = () => {
 
 export const getPendingChatScopes = (): Set<string> => new Set(pendingChats.keys());
 
-export const getOptimisticNewChat = (): OptimisticNewChat | null => optimisticNewChat;
+export const getOptimisticNewChats = (): OptimisticNewChat[] =>
+  Array.from(optimisticNewChats.values()).reverse();
 
 export const subscribePendingChats = (cb: () => void): (() => void) => {
   pendingListeners.add(cb);
@@ -40,12 +43,14 @@ export const subscribePendingChats = (cb: () => void): (() => void) => {
 };
 
 const getCurrentChatScopeId = (): string => {
+  const optScope = localStorage.getItem('active_optimistic_scope');
+  if (optScope) return optScope;
   const storedSessionName = localStorage.getItem('selected_query_session_name') || '';
   const isDefaultChat =
     localStorage.getItem('is_default_chat') === 'true' ||
     storedSessionName.trim().toLowerCase().startsWith('default');
-  if (isDefaultChat) return 'new';
-  return localStorage.getItem('current_visit_number') || 'new';
+  if (isDefaultChat) return 'default';
+  return localStorage.getItem('current_visit_number') || 'blank_new';
 };
 
 export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: string, sessionId?: string, onNewSessionCreated?: () => void, chatKey?: number) => {
@@ -103,7 +108,10 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       localStorage.getItem('is_default_chat') === 'true' ||
       storedNamePre.trim().toLowerCase().startsWith('default');
     const preVisitNo = localStorage.getItem('current_visit_number');
-    const requestScope = isDefaultPre || !preVisitNo ? 'new' : preVisitNo;
+    const isBrandNew = isDefaultPre || !preVisitNo;
+    const requestScope = isBrandNew
+      ? `new_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      : preVisitNo;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -117,11 +125,18 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       userMessage,
       processingSteps: ['Thinking...'],
     });
-    if (requestScope === 'new') {
-      optimisticNewChat = {
+    if (isBrandNew) {
+      optimisticNewChats.set(requestScope, {
+        scopeId: requestScope,
         sessionId: sessionId || localStorage.getItem('DAgent_session_id') || undefined,
         querySessionName: content,
-      };
+      });
+      localStorage.setItem('active_optimistic_scope', requestScope);
+      localStorage.setItem('selected_query_session_name', content);
+      localStorage.removeItem('is_default_chat');
+      localStorage.removeItem('current_visit_number');
+      localStorage.removeItem('current_chat_id');
+      window.dispatchEvent(new Event('storage'));
     }
     notifyPendingListeners();
 
@@ -134,13 +149,11 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       const chatSessionId = sessionId || localStorage.getItem('DAgent_session_id');
 
       // Check if we are currently in the read-only default chat
-      const storedSessionName = localStorage.getItem('selected_query_session_name') || '';
-      const isDefaultChat = localStorage.getItem('is_default_chat') === 'true' ||
-                            storedSessionName.trim().toLowerCase().startsWith('default');
+      const isDefaultChat = isDefaultPre;
       let currentVisitNumber = localStorage.getItem('current_visit_number');
       let currentChatId = localStorage.getItem('current_chat_id');
 
-      if (isDefaultChat) {
+      if (isBrandNew) {
         // We branch out into a NEW chat session based on this query.
         localStorage.removeItem('current_visit_number');
         localStorage.removeItem('current_chat_id');
@@ -191,8 +204,8 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
 
       const isStillSameChat = getCurrentChatScopeId() === requestScope;
       if (!isStillSameChat) {
-        const resolvedVisit = response?.visit_number ? String(response.visit_number) : requestScope;
-        if (resolvedVisit && resolvedVisit !== 'new') {
+        const resolvedVisit = response?.visit_number ? String(response.visit_number) : '';
+        if (resolvedVisit) {
           const answerTextBg = response?.answer || '';
           const followUpsBg: string[] = response?.follow_up_questions || response?.suggested_questions || [];
           let visDataBg = response?.visualizations || [];
@@ -206,22 +219,30 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
           };
           const existing = completedTurnsCache.get(resolvedVisit) || [];
           completedTurnsCache.set(resolvedVisit, [...existing, bgTurn]);
+          if (isBrandNew) {
+            const opt = optimisticNewChats.get(requestScope);
+            if (opt) opt.resolvedVisit = resolvedVisit;
+          }
         }
         if (onNewSessionCreated) {
           setTimeout(() => {
             onNewSessionCreated();
-            if (requestScope === 'new') {
+            if (isBrandNew) {
               setTimeout(() => {
-                optimisticNewChat = null;
+                optimisticNewChats.delete(requestScope);
                 notifyPendingListeners();
               }, 800);
             }
           }, 500);
-        } else if (requestScope === 'new') {
-          optimisticNewChat = null;
+        } else if (isBrandNew) {
+          optimisticNewChats.delete(requestScope);
           notifyPendingListeners();
         }
         return;
+      }
+
+      if (isBrandNew && localStorage.getItem('active_optimistic_scope') === requestScope) {
+        localStorage.removeItem('active_optimistic_scope');
       }
 
       if (response?.visit_number) {
@@ -312,22 +333,25 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         // Trigger sidebar refresh so both new sessions and follow-up turns stay synced in sidebar history
         setTimeout(() => {
           onNewSessionCreated();
-          if (requestScope === 'new') {
+          if (isBrandNew) {
             setTimeout(() => {
-              optimisticNewChat = null;
+              optimisticNewChats.delete(requestScope);
               notifyPendingListeners();
             }, 800);
           }
         }, 500);
-      } else if (requestScope === 'new') {
-        optimisticNewChat = null;
+      } else if (isBrandNew) {
+        optimisticNewChats.delete(requestScope);
         notifyPendingListeners();
       }
     } catch (error: any) {
       console.error('Session Chat Error:', error);
       pendingChats.delete(requestScope);
-      if (requestScope === 'new') {
-        optimisticNewChat = null;
+      if (isBrandNew) {
+        optimisticNewChats.delete(requestScope);
+        if (localStorage.getItem('active_optimistic_scope') === requestScope) {
+          localStorage.removeItem('active_optimistic_scope');
+        }
       }
       notifyPendingListeners();
       if (getCurrentChatScopeId() !== requestScope) return;
