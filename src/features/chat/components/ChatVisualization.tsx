@@ -167,23 +167,6 @@ const CsvExportCard = ({ visualization }: { visualization: Visualization }) => {
 
 const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualizationProps) => {
   const { type, data, title, columns, xKey = 'label', yKey = 'value' } = visualization;
-  const chartWrapRef = React.useRef<HTMLDivElement>(null);
-  const [chartWrapWidth, setChartWrapWidth] = React.useState<number>(600);
-
-  React.useEffect(() => {
-    const el = chartWrapRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    setChartWrapWidth(el.clientWidth || 600);
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0) {
-          setChartWrapWidth(entry.contentRect.width);
-        }
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   const getScrollMinWidth = (pointCount: number) =>
     pointCount > 6 ? `${Math.max(pointCount * 58, 420)}px` : '100%';
@@ -956,7 +939,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-      <div ref={chartWrapRef} className="h-64 w-full overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent" >
+      <div className="h-64 w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent" >
         <div className="h-full w-full" style={{ minWidth: getScrollMinWidth(sortedData.length) }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
 
@@ -1036,7 +1019,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0} isAnimationActive={false} allowEscapeViewBox={{ x: false, y: false }}
 
 
 
@@ -1235,7 +1218,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0} isAnimationActive={false} allowEscapeViewBox={{ x: false, y: false }}
 
 
 
@@ -1583,7 +1566,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-        <div ref={chartWrapRef} className={`w-full overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent ${hasLegend ? 'h-72' : 'h-64'}`} >
+        <div className={`w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent ${hasLegend ? 'h-72' : 'h-64'}`} >
           <div className="h-full w-full" style={{ minWidth: getScrollMinWidth(chartData.length) }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
 
@@ -1667,7 +1650,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0}
+                wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0} isAnimationActive={false} allowEscapeViewBox={{ x: false, y: false }}
 
 
 
