@@ -145,6 +145,8 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
     setFollowUpQuestions([]);
     setProcessingSteps(['Thinking...']);
 
+    let wasViewingOnFinish = false;
+
     try {
       const chatSessionId = sessionId || localStorage.getItem('DAgent_session_id');
 
@@ -240,6 +242,8 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         }
         return;
       }
+
+      wasViewingOnFinish = true;
 
       if (isBrandNew && localStorage.getItem('active_optimistic_scope') === requestScope) {
         localStorage.removeItem('active_optimistic_scope');
@@ -346,6 +350,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       }
     } catch (error: any) {
       console.error('Session Chat Error:', error);
+      wasViewingOnFinish = getCurrentChatScopeId() === requestScope;
       pendingChats.delete(requestScope);
       if (isBrandNew) {
         optimisticNewChats.delete(requestScope);
@@ -354,7 +359,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         }
       }
       notifyPendingListeners();
-      if (getCurrentChatScopeId() !== requestScope) return;
+      if (!wasViewingOnFinish) return;
 
       const errorMsg = error?.response?.data?.message || 'Sorry, something went wrong while processing your request.';
       
@@ -370,7 +375,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         pendingChats.delete(requestScope);
         notifyPendingListeners();
       }
-      if (getCurrentChatScopeId() === requestScope) {
+      if (wasViewingOnFinish || getCurrentChatScopeId() === requestScope) {
         setIsLoading(false);
         setProcessingSteps([]);
       }
