@@ -775,6 +775,113 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                   )
                                                 : [];
 
+                                            const defaultIdx = filteredSessions.findIndex((s) =>
+                                              (s.querySessionName || "").trim().toLowerCase().startsWith("default")
+                                            );
+                                            const defaultSession = defaultIdx >= 0 ? filteredSessions[defaultIdx] : null;
+                                            const otherSessions =
+                                              defaultIdx >= 0
+                                                ? filteredSessions.filter((_, i) => i !== defaultIdx)
+                                                : filteredSessions;
+
+                                            const renderSessionCard = (session: any, idx: number | string) => {
+                                              const sessionVisitNo = session.querySessionId
+                                                ? String(session.querySessionId).replace("session_visit_", "").trim()
+                                                : "";
+                                              const isSelected = !activeOptimisticScope && workspace.id === selectedWorkspace?.id && (
+                                                activeVisitNumber && session.querySessionId
+                                                  ? activeVisitNumber === sessionVisitNo
+                                                  : Boolean(activeSessionName && session.querySessionName === activeSessionName)
+                                              );
+                                              return (
+                                                <div
+                                                  key={
+                                                    session.querySessionId ||
+                                                    idx
+                                                  }
+                                                  onClick={() => {
+                                                    localStorage.removeItem("active_optimistic_scope");
+                                                    if (
+                                                      session.querySessionHistory
+                                                    ) {
+                                                      localStorage.setItem(
+                                                        "selected_query_session",
+                                                        JSON.stringify(
+                                                          session.querySessionHistory,
+                                                        ),
+                                                      );
+                                                    }
+                                                    if (
+                                                      session.querySessionId
+                                                    ) {
+                                                      localStorage.setItem(
+                                                        "current_visit_number",
+                                                        session.querySessionId.replace(
+                                                          "session_visit_",
+                                                          "",
+                                                        ),
+                                                      );
+                                                    }
+                                                    if (
+                                                      session.querySessionName
+                                                    ) {
+                                                      localStorage.setItem(
+                                                        "selected_query_session_name",
+                                                        session.querySessionName,
+                                                      );
+                                                    }
+                                                    if (
+                                                      session.querySessionName &&
+                                                      session.querySessionName.trim().toLowerCase().startsWith("default")
+                                                    ) {
+                                                      localStorage.setItem(
+                                                        "is_default_chat",
+                                                        "true",
+                                                      );
+                                                    } else {
+                                                      localStorage.removeItem(
+                                                        "is_default_chat",
+                                                      );
+                                                    }
+                                                    setActiveTab("chat");
+                                                    setChatKey(
+                                                      (prev: number) =>
+                                                        prev + 1,
+                                                    );
+                                                  }}
+                                                  className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-2 ${
+                                                    isSelected
+                                                    ? "border-[var(--accent)]/30 bg-[var(--accent)]/10 shadow-sm"
+                                                    : "border-[var(--border)] bg-[var(--bg)]/50 hover:bg-[var(--surface-hover)]"
+                                                    }`}
+                                                >
+                                                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                    <MessageSquare
+                                                      className={`w-4 h-4 shrink-0 transition-colors ${
+                                                        isSelected
+                                                        ? "text-[var(--accent)]"
+                                                        : "text-[var(--text-secondary)] group-hover:text-[var(--accent)]"
+                                                        }`}
+                                                    />
+                                                    <div
+                                                      className={`text-[11px] font-semibold truncate transition-colors ${
+                                                        isSelected
+                                                        ? "text-[var(--text-primary)]"
+                                                        : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
+                                                        }`}
+                                                    >
+                                                      {session.querySessionName}
+                                                    </div>
+                                                  </div>
+                                                  {roleId === 4 && session.userId && session.userId !== userId && !session.querySessionName?.trim().toLowerCase().startsWith("default") && (
+                                                    <div className="text-[9px] font-medium text-[var(--text-secondary)] bg-[var(--bg)] px-1.5 py-0.5 rounded-sm border border-[var(--border)] shrink-0 max-w-[60px] truncate" title={session.userName || "User"}>
+                                                      {session.userName || "User"}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              );
+                                            };
+
                                             return filteredSessions.length === 0 && workspaceOptimisticChats.length === 0 ? (
                                               <div className="text-center py-6 border border-dashed border-[var(--border)] rounded-xl opacity-60">
                                                 <p className="text-[10px] text-[var(--text-secondary)]">
@@ -783,6 +890,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                               </div>
                                             ) : (
                                               <>
+                                                {defaultSession && renderSessionCard(defaultSession, "default")}
                                                 {workspaceOptimisticChats.map((opt) => {
                                                   const isOptimisticSelected =
                                                     workspace.id === selectedWorkspace?.id &&
@@ -834,104 +942,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                     </div>
                                                   );
                                                 })}
-                                                {filteredSessions.map(
-                                                 (session, idx) => {
-                                                   const sessionVisitNo = session.querySessionId
-                                                     ? String(session.querySessionId).replace("session_visit_", "").trim()
-                                                     : "";
-                                                   const isSelected = !activeOptimisticScope && workspace.id === selectedWorkspace?.id && (
-                                                     activeVisitNumber && session.querySessionId
-                                                       ? activeVisitNumber === sessionVisitNo
-                                                       : Boolean(activeSessionName && session.querySessionName === activeSessionName)
-                                                   );
-                                                   return (
-                                                  <div
-                                                    key={
-                                                      session.querySessionId ||
-                                                      idx
-                                                    }
-                                                    onClick={() => {
-                                                      localStorage.removeItem("active_optimistic_scope");
-                                                      if (
-                                                        session.querySessionHistory
-                                                      ) {
-                                                        localStorage.setItem(
-                                                          "selected_query_session",
-                                                          JSON.stringify(
-                                                            session.querySessionHistory,
-                                                          ),
-                                                        );
-                                                      }
-                                                      if (
-                                                        session.querySessionId
-                                                      ) {
-                                                        localStorage.setItem(
-                                                          "current_visit_number",
-                                                          session.querySessionId.replace(
-                                                            "session_visit_",
-                                                            "",
-                                                          ),
-                                                        );
-                                                      }
-                                                      if (
-                                                        session.querySessionName
-                                                      ) {
-                                                        localStorage.setItem(
-                                                          "selected_query_session_name",
-                                                          session.querySessionName,
-                                                        );
-                                                      }
-                                                      if (
-                                                        session.querySessionName &&
-                                                        session.querySessionName.trim().toLowerCase().startsWith("default")
-                                                      ) {
-                                                        localStorage.setItem(
-                                                          "is_default_chat",
-                                                          "true",
-                                                        );
-                                                      } else {
-                                                        localStorage.removeItem(
-                                                          "is_default_chat",
-                                                        );
-                                                      }
-                                                      setActiveTab("chat");
-                                                      setChatKey(
-                                                        (prev: number) =>
-                                                          prev + 1,
-                                                      );
-                                                    }}
-                                                     className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-2 ${
-                                                       isSelected
-                                                       ? "border-[var(--accent)]/30 bg-[var(--accent)]/10 shadow-sm"
-                                                       : "border-[var(--border)] bg-[var(--bg)]/50 hover:bg-[var(--surface-hover)]"
-                                                       }`}
-                                                  >
-                                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                                      <MessageSquare
-                                                         className={`w-4 h-4 shrink-0 transition-colors ${
-                                                           isSelected
-                                                           ? "text-[var(--accent)]"
-                                                           : "text-[var(--text-secondary)] group-hover:text-[var(--accent)]"
-                                                           }`}
-                                                      />
-                                                      <div
-                                                         className={`text-[11px] font-semibold truncate transition-colors ${
-                                                           isSelected
-                                                           ? "text-[var(--text-primary)]"
-                                                           : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
-                                                           }`}
-                                                      >
-                                                        {session.querySessionName}
-                                                      </div>
-                                                    </div>
-                                                    {roleId === 4 && session.userId && session.userId !== userId && !session.querySessionName?.trim().toLowerCase().startsWith("default") && (
-                                                      <div className="text-[9px] font-medium text-[var(--text-secondary)] bg-[var(--bg)] px-1.5 py-0.5 rounded-sm border border-[var(--border)] shrink-0 max-w-[60px] truncate" title={session.userName || "User"}>
-                                                        {session.userName || "User"}
-                                                      </div>
-                                                    )}
-                                                  </div>
-                                                );
-                                              })}
+                                                {otherSessions.map((session, idx) => renderSessionCard(session, idx))}
                                               </>
                                             );
                                           })()
