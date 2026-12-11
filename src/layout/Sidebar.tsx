@@ -31,6 +31,11 @@ import { Workspace, workspaceService } from "../services/workspace.service";
 import { SidebarProps } from "../types/layout";
 import { useAuthContext } from "../context/AuthContext";
 import { SettingsModal } from "../features/settings/SettingsModal";
+import {
+  getOptimisticNewChat,
+  subscribePendingChats,
+  OptimisticNewChat,
+} from "../features/chat/hooks/useChat";
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isSidebarOpen,
@@ -73,6 +78,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
   const [activeSessionName, setActiveSessionName] = React.useState<string | null>(() => localStorage.getItem("selected_query_session_name"));
   const [activeVisitNumber, setActiveVisitNumber] = React.useState<string | null>(() => localStorage.getItem("current_visit_number"));
+  const [optimisticNewChat, setOptimisticNewChat] = React.useState<OptimisticNewChat | null>(() => getOptimisticNewChat());
+
+  React.useEffect(() => {
+    return subscribePendingChats(() => {
+      setOptimisticNewChat(getOptimisticNewChat());
+    });
+  }, []);
 
   React.useEffect(() => {
     setActiveSessionName(localStorage.getItem("selected_query_session_name"));
@@ -745,19 +757,69 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                 return rawSessions.indexOf(b) - rawSessions.indexOf(a);
                                               });
 
-                                            return filteredSessions.length ===
-                                              0 ? (
+                                            const showOptimisticNew =
+                                              Boolean(optimisticNewChat) &&
+                                              workspace.id === selectedWorkspace?.id &&
+                                              !historySearch.trim() &&
+                                              (!optimisticNewChat?.sessionId || !workspace.session_id || optimisticNewChat.sessionId === workspace.session_id);
+
+                                            return filteredSessions.length === 0 && !showOptimisticNew ? (
                                               <div className="text-center py-6 border border-dashed border-[var(--border)] rounded-xl opacity-60">
                                                 <p className="text-[10px] text-[var(--text-secondary)]">
                                                   No sessions found
                                                 </p>
                                               </div>
                                             ) : (
-                                              filteredSessions.map(
+                                              <>
+                                                {showOptimisticNew && optimisticNewChat && (() => {
+                                                  const isOptimisticSelected = workspace.id === selectedWorkspace?.id && !activeVisitNumber;
+                                                  return (
+                                                    <div
+                                                      key="optimistic-new-chat"
+                                                      onClick={() => {
+                                                        localStorage.removeItem("selected_query_session");
+                                                        localStorage.removeItem("current_visit_number");
+                                                        localStorage.removeItem("current_chat_id");
+                                                        localStorage.removeItem("is_default_chat");
+                                                        localStorage.setItem("selected_query_session_name", optimisticNewChat.querySessionName);
+                                                        setActiveTab("chat");
+                                                        setChatKey((prev: number) => prev + 1);
+                                                      }}
+                                                      className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-2 ${
+                                                        isOptimisticSelected
+                                                          ? "border-[var(--accent)]/30 bg-[var(--accent)]/10 shadow-sm"
+                                                          : "border-[var(--border)] bg-[var(--bg)]/50 hover:bg-[var(--surface-hover)]"
+                                                      }`}
+                                                    >
+                                                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                        <MessageSquare
+                                                          className={`w-4 h-4 shrink-0 transition-colors ${
+                                                            isOptimisticSelected
+                                                              ? "text-[var(--accent)]"
+                                                              : "text-[var(--text-secondary)] group-hover:text-[var(--accent)]"
+                                                          }`}
+                                                        />
+                                                        <div
+                                                          className={`text-[11px] font-semibold truncate transition-colors ${
+                                                            isOptimisticSelected
+                                                              ? "text-[var(--text-primary)]"
+                                                              : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
+                                                          }`}
+                                                        >
+                                                          {optimisticNewChat.querySessionName}
+                                                        </div>
+                                                      </div>
+                                                    </div>
+                                                  );
+                                                })()}
+                                                {filteredSessions.map(
                                                  (session, idx) => {
+                                                   const sessionVisitNo = session.querySessionId
+                                                     ? String(session.querySessionId).replace("session_visit_", "").trim()
+                                                     : "";
                                                    const isSelected = workspace.id === selectedWorkspace?.id && (
                                                      activeVisitNumber && session.querySessionId
-                                                       ? activeVisitNumber === String(session.querySessionId).replace("session_visit_", "").trim()
+                                                       ? activeVisitNumber === sessionVisitNo
                                                        : Boolean(activeSessionName && session.querySessionName === activeSessionName)
                                                    );
                                                    return (
@@ -846,7 +908,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                     )}
                                                   </div>
                                                 );
-                                              })
+                                              })}
+                                              </>
                                             );
                                           })()
                                         )}

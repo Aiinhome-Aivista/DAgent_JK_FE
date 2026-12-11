@@ -6,6 +6,48 @@ import { useAuthContext } from '@/src/context/AuthContext';
 
 export type ChatMode = 'landing' | 'workflow' | 'chat';
 
+interface PendingChatEntry {
+  scopeId: string;
+  userMessage: Message;
+  processingSteps: string[];
+}
+
+export interface OptimisticNewChat {
+  sessionId?: string;
+  querySessionName: string;
+}
+
+const pendingChats = new Map<string, PendingChatEntry>();
+const completedTurnsCache = new Map<string, any[]>();
+const pendingListeners = new Set<() => void>();
+let optimisticNewChat: OptimisticNewChat | null = null;
+
+const notifyPendingListeners = () => {
+  pendingListeners.forEach((cb) => {
+    try { cb(); } catch {}
+  });
+};
+
+export const getPendingChatScopes = (): Set<string> => new Set(pendingChats.keys());
+
+export const getOptimisticNewChat = (): OptimisticNewChat | null => optimisticNewChat;
+
+export const subscribePendingChats = (cb: () => void): (() => void) => {
+  pendingListeners.add(cb);
+  return () => {
+    pendingListeners.delete(cb);
+  };
+};
+
+const getCurrentChatScopeId = (): string => {
+  const storedSessionName = localStorage.getItem('selected_query_session_name') || '';
+  const isDefaultChat =
+    localStorage.getItem('is_default_chat') === 'true' ||
+    storedSessionName.trim().toLowerCase().startsWith('default');
+  if (isDefaultChat) return 'new';
+  return localStorage.getItem('current_visit_number') || 'new';
+};
+
 export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: string, sessionId?: string, onNewSessionCreated?: () => void, chatKey?: number) => {
   const { userId } = useAuthContext();
   const [mode, setMode] = useState<ChatMode>(initialMode);
@@ -15,6 +57,21 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
   const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
   const [isFetchingSuggestions, setIsFetchingSuggestions] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const activeChatKeyRef = useRef<number | undefined>(chatKey);
+
+  useEffect(() => {
+    activeChatKeyRef.current = chatKey;
+    const scope = getCurrentChatScopeId();
+    const pending = pendingChats.get(scope);
+    if (pending) {
+      setIsLoading(true);
+      setProcessingSteps([...pending.processingSteps]);
+    } else {
+      setIsLoading(false);
+      setProcessingSteps([]);
+    }
+    setIsFetchingSuggestions(false);
+  }, [chatKey]);
 
   const scrollToBottom = useCallback(() => {
     if (scrollRef.current) {
@@ -40,12 +97,33 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
   }, [startChat]);
 
   const sendMessage = useCallback(async (content: string) => {
+    const requestChatKey = activeChatKeyRef.current;
+    const storedNamePre = localStorage.getItem('selected_query_session_name') || '';
+    const isDefaultPre =
+      localStorage.getItem('is_default_chat') === 'true' ||
+      storedNamePre.trim().toLowerCase().startsWith('default');
+    const preVisitNo = localStorage.getItem('current_visit_number');
+    const requestScope = isDefaultPre || !preVisitNo ? 'new' : preVisitNo;
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
       content,
       timestamp: new Date(),
     };
+
+    pendingChats.set(requestScope, {
+      scopeId: requestScope,
+      userMessage,
+      processingSteps: ['Thinking...'],
+    });
+    if (requestScope === 'new') {
+      optimisticNewChat = {
+        sessionId: sessionId || localStorage.getItem('DAgent_session_id') || undefined,
+        querySessionName: content,
+      };
+    }
+    notifyPendingListeners();
 
     // We will update messages below based on branching
     setIsLoading(true);
@@ -77,6 +155,14 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       }
 
       const handleStatus = (stepMessage: string) => {
+        const entry = pendingChats.get(requestScope);
+        if (entry) {
+          const steps = entry.processingSteps;
+          if (steps.length === 0 || steps[steps.length - 1] !== stepMessage) {
+            entry.processingSteps = [...steps, stepMessage];
+          }
+        }
+        if (getCurrentChatScopeId() !== requestScope) return;
         setProcessingSteps((prev) => {
           if (prev.length > 0 && prev[prev.length - 1] === stepMessage) {
             return prev;
@@ -99,6 +185,44 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         },
         handleStatus
       );
+
+      pendingChats.delete(requestScope);
+      notifyPendingListeners();
+
+      const isStillSameChat = getCurrentChatScopeId() === requestScope;
+      if (!isStillSameChat) {
+        const resolvedVisit = response?.visit_number ? String(response.visit_number) : requestScope;
+        if (resolvedVisit && resolvedVisit !== 'new') {
+          const answerTextBg = response?.answer || '';
+          const followUpsBg: string[] = response?.follow_up_questions || response?.suggested_questions || [];
+          let visDataBg = response?.visualizations || [];
+          if (visDataBg.length === 0 && response?.chart_data) visDataBg = [response.chart_data];
+          const bgTurn = {
+            question: content,
+            answer: answerTextBg,
+            visualizations: visDataBg,
+            follow_up_questions: followUpsBg,
+            created_at: new Date().toISOString(),
+          };
+          const existing = completedTurnsCache.get(resolvedVisit) || [];
+          completedTurnsCache.set(resolvedVisit, [...existing, bgTurn]);
+        }
+        if (onNewSessionCreated) {
+          setTimeout(() => {
+            onNewSessionCreated();
+            if (requestScope === 'new') {
+              setTimeout(() => {
+                optimisticNewChat = null;
+                notifyPendingListeners();
+              }, 800);
+            }
+          }, 500);
+        } else if (requestScope === 'new') {
+          optimisticNewChat = null;
+          notifyPendingListeners();
+        }
+        return;
+      }
 
       if (response?.visit_number) {
         localStorage.setItem('current_visit_number', response.visit_number.toString());
@@ -180,20 +304,34 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         updatedHistory = [turnItem];
         localStorage.setItem('selected_query_session_name', response?.query_session_name || content);
         window.dispatchEvent(new Event('storage'));
-
-        if (onNewSessionCreated) {
-          // Trigger sidebar refresh so the new chat shows up and gets selected
-          setTimeout(() => {
-            onNewSessionCreated();
-          }, 500); // short delay to ensure DB transaction completes
-        }
       } else {
         updatedHistory.push(turnItem);
       }
       localStorage.setItem('selected_query_session', JSON.stringify(updatedHistory));
+      if (onNewSessionCreated) {
+        // Trigger sidebar refresh so both new sessions and follow-up turns stay synced in sidebar history
+        setTimeout(() => {
+          onNewSessionCreated();
+          if (requestScope === 'new') {
+            setTimeout(() => {
+              optimisticNewChat = null;
+              notifyPendingListeners();
+            }, 800);
+          }
+        }, 500);
+      } else if (requestScope === 'new') {
+        optimisticNewChat = null;
+        notifyPendingListeners();
+      }
     } catch (error: any) {
       console.error('Session Chat Error:', error);
-      
+      pendingChats.delete(requestScope);
+      if (requestScope === 'new') {
+        optimisticNewChat = null;
+      }
+      notifyPendingListeners();
+      if (getCurrentChatScopeId() !== requestScope) return;
+
       const errorMsg = error?.response?.data?.message || 'Sorry, something went wrong while processing your request.';
       
       const errorMessage: Message = {
@@ -204,8 +342,14 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
-      setIsLoading(false);
-      setProcessingSteps([]);
+      if (pendingChats.has(requestScope)) {
+        pendingChats.delete(requestScope);
+        notifyPendingListeners();
+      }
+      if (getCurrentChatScopeId() === requestScope) {
+        setIsLoading(false);
+        setProcessingSteps([]);
+      }
     }
   }, [sessionId]);
 
@@ -216,8 +360,24 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       const isDefault = localStorage.getItem('is_default_chat') === 'true' ||
                         storedSessionName.trim().toLowerCase().startsWith('default');
 
+      const scope = getCurrentChatScopeId();
       if (storedSession) {
         const querySessionHistory = JSON.parse(storedSession);
+        if (scope !== 'new' && completedTurnsCache.has(scope)) {
+          const cachedTurns = completedTurnsCache.get(scope) || [];
+          let merged = false;
+          for (const bg of cachedTurns) {
+            const exists = querySessionHistory.some((t: any) => t.question === bg.question && t.answer === bg.answer);
+            if (!exists) {
+              querySessionHistory.push(bg);
+              merged = true;
+            }
+          }
+          if (merged) {
+            localStorage.setItem('selected_query_session', JSON.stringify(querySessionHistory));
+          }
+          completedTurnsCache.delete(scope);
+        }
 
         const historyMessages: Message[] = [];
         querySessionHistory.forEach((item: any, idx: number) => {
@@ -346,6 +506,14 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
           }
         }
 
+        const pendingForScope = pendingChats.get(scope);
+        if (pendingForScope) {
+          const lastMsg = historyMessages[historyMessages.length - 1];
+          if (!lastMsg || lastMsg.role !== 'user' || lastMsg.content !== pendingForScope.userMessage.content) {
+            historyMessages.push(pendingForScope.userMessage);
+          }
+        }
+
         if (historyMessages.length > 0) {
           setMessages(historyMessages);
           return { hasHistory: true, hasFollowUps };
@@ -353,6 +521,12 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         
         setMessages([]);
         return { hasHistory: false, hasFollowUps };
+      }
+      const pendingNew = pendingChats.get(scope);
+      if (pendingNew) {
+        setMessages([pendingNew.userMessage]);
+        setFollowUpQuestions([]);
+        return { hasHistory: true, hasFollowUps: false };
       }
       setMessages([]);
       setFollowUpQuestions([]);
@@ -366,6 +540,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
   }, []);
 
   const fetchSuggestedQuestions = useCallback(async () => {
+    const requestChatKey = activeChatKeyRef.current;
     try {
       const chatSessionId = sessionId || localStorage.getItem('DAgent_session_id');
       if (!chatSessionId) return;
@@ -377,12 +552,15 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         user_id: userId
       });
 
+      if (activeChatKeyRef.current !== requestChatKey) return;
       const followUps: string[] = response?.follow_up_questions || response?.suggested_questions || [];
       setFollowUpQuestions(followUps);
     } catch (error) {
       console.error('Failed to fetch suggested questions:', error);
     } finally {
-      setIsFetchingSuggestions(false);
+      if (activeChatKeyRef.current === requestChatKey) {
+        setIsFetchingSuggestions(false);
+      }
     }
   }, [sessionId, userId]);
 
