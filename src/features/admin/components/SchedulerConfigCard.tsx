@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { Clock, Save, Loader2, RefreshCw, AlertCircle, X } from "lucide-react";
+import { Clock, Save, Loader2, RefreshCw, AlertCircle, X, Trash2 } from "lucide-react";
 import { adminService } from "../../../services/admin.service";
 
 const format12Hour = (dateTimeStr?: string | null): string => {
@@ -47,6 +47,8 @@ const format12Hour = (dateTimeStr?: string | null): string => {
 export const SchedulerConfigCard = () => {
   const [scheduleTime, setScheduleTime] = useState("19:00");
   const [frequency, setFrequency] = useState("daily");
+  const [customValue, setCustomValue] = useState<number>(3);
+  const [customUnit, setCustomUnit] = useState<"hours" | "minutes">("hours");
   const [isActive, setIsActive] = useState(true);
   const [statusInfo, setStatusInfo] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -75,7 +77,17 @@ export const SchedulerConfigCard = () => {
       if (res?.status === "success" && res?.data) {
         const d = res.data;
         setScheduleTime(d.schedule_time || "19:00");
-        setFrequency(d.frequency || "daily");
+        const freq = d.frequency || "daily";
+        if (freq.startsWith("custom_")) {
+          setFrequency("custom");
+          const match = freq.match(/^custom_(\d+)([hm])$/);
+          if (match) {
+            setCustomValue(parseInt(match[1], 10) || 1);
+            setCustomUnit(match[2] === "m" ? "minutes" : "hours");
+          }
+        } else {
+          setFrequency(freq);
+        }
         setIsActive(d.is_active ?? true);
         setStatusInfo(d);
       }
@@ -111,11 +123,15 @@ export const SchedulerConfigCard = () => {
       toast.error("Please enter a valid schedule time (HH:MM)");
       return;
     }
+    const effectiveFrequency =
+      frequency === "custom"
+        ? `custom_${Math.max(1, Number(customValue) || 1)}${customUnit === "minutes" ? "m" : "h"}`
+        : frequency;
     setIsSaving(true);
     try {
       const res = await adminService.updateSchedulerConfig({
         schedule_time: scheduleTime,
-        frequency,
+        frequency: effectiveFrequency,
         is_active: isActive
       });
       if (res?.status === "success") {
@@ -127,6 +143,30 @@ export const SchedulerConfigCard = () => {
     } catch (err) {
       console.error(err);
       toast.error("Failed to save scheduler settings");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteSchedule = async () => {
+    setIsSaving(true);
+    try {
+      const res = await adminService.updateSchedulerConfig({
+        schedule_time: scheduleTime,
+        frequency: "daily",
+        is_active: false
+      });
+      if (res?.status === "success") {
+        setIsActive(false);
+        setFrequency("daily");
+        toast.success("Schedule paused/removed. You can add a new one anytime.");
+        fetchConfig();
+      } else {
+        toast.error(res?.message || "Failed to remove schedule");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to remove schedule");
     } finally {
       setIsSaving(false);
     }
@@ -193,7 +233,29 @@ export const SchedulerConfigCard = () => {
               <option value="daily">Once a day (At Scheduled Time)</option>
               <option value="twice_daily">Twice a day (Every 12 Hours)</option>
               <option value="thrice_daily">3 times a day (Every 8 Hours)</option>
+              <option value="custom">Custom Interval (Hours / Minutes)</option>
             </select>
+            {frequency === "custom" && (
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-xs text-[var(--text-secondary)]">Every</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={customValue}
+                  onChange={(e) => setCustomValue(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                  className="w-20 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-sm font-mono text-[var(--text-primary)] focus:border-[var(--accent)] outline-none"
+                />
+                <select
+                  value={customUnit}
+                  onChange={(e) => setCustomUnit(e.target.value as "hours" | "minutes")}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-sm text-[var(--text-primary)] focus:border-[var(--accent)] outline-none cursor-pointer"
+                >
+                  <option value="hours">Hours</option>
+                  <option value="minutes">Minutes</option>
+                </select>
+              </div>
+            )}
             <span className="text-[11px] text-[var(--text-secondary)]">
               {frequency === "every_2_hours" 
                 ? `Runs every 2 hours starting at ${scheduleTime || "11:45"}`
@@ -235,9 +297,19 @@ export const SchedulerConfigCard = () => {
               Sync Live Data Now
             </button>
 
-            <button
-              onClick={handleSave}
-              disabled={isSaving}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleDeleteSchedule}
+                disabled={isSaving || !isActive}
+                title="Pause and remove active schedule"
+                className="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 hover:bg-rose-500/20 text-xs font-semibold transition-all flex items-center gap-1.5 disabled:opacity-40"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Schedule
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={isSaving}
               className="px-5 py-2.5 rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] text-xs font-semibold transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
