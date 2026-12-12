@@ -315,6 +315,7 @@ export const SchedulerConfigCard = () => {
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Save Schedule
             </button>
+            </div>
           </div>
         </div>
 
