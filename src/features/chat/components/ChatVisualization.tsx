@@ -168,6 +168,9 @@ const CsvExportCard = ({ visualization }: { visualization: Visualization }) => {
 const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualizationProps) => {
   const { type, data, title, columns, xKey = 'label', yKey = 'value' } = visualization;
 
+  const getScrollMinWidth = (pointCount: number) =>
+    pointCount > 6 ? `${Math.max(pointCount * 68, 420)}px` : '100%';
+
 
 
 
@@ -503,6 +506,14 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
   };
+
+  const formatAxisTickShort = (value: any) => {
+    const formatted = String(formatXAxisTick(value) ?? '');
+    return formatted.length > 14 ? `${formatted.slice(0, 12)}…` : formatted;
+  };
+
+  const hasLongXLabels = (rows: any[], key: string) =>
+    rows.some((row) => String(formatXAxisTick(row?.[key]) ?? '').length > 10);
 
 
 
@@ -872,7 +883,9 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-  const renderBarChart = () => (
+  const renderBarChart = () => {
+    const longBarLabels = hasLongXLabels(sortedData, resolvedXKey);
+    return (
 
 
 
@@ -936,55 +949,41 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-      <div className="h-64 w-full" >
-
-
-
+      <div className={`${longBarLabels ? 'h-72' : 'h-64'} w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent`} >
+        <div className="h-full w-full" style={{ minWidth: getScrollMinWidth(sortedData.length) }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
 
-
-
-          <BarChart data={sortedData} margin={{ top: 10, right: 10, left: 55, bottom: 45 }}>
-
-
+          <BarChart data={sortedData} margin={{ top: 10, right: 20, left: 55, bottom: longBarLabels ? 65 : 45 }}>
 
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.5} />
 
-
-
             <XAxis
-
-
 
               dataKey={resolvedXKey}
 
-
-
               stroke="var(--text-secondary)"
 
+              fontSize={11}
 
+              interval={sortedData.length <= 24 ? 0 : "preserveStartEnd"}
 
-              fontSize={12}
-
-
+              minTickGap={4}
 
               tickLine={false}
 
-
-
               axisLine={false}
 
+              angle={longBarLabels ? -28 : 0}
 
+              textAnchor={longBarLabels ? 'end' : 'middle'}
 
-              tick={{ fill: 'var(--text-secondary)' }}
+              height={longBarLabels ? 60 : 30}
 
+              tick={{ fill: 'var(--text-secondary)', fontSize: longBarLabels ? 10 : 11 }}
 
+              tickFormatter={formatAxisTickShort}
 
-              tickFormatter={formatXAxisTick}
-
-
-
-              label={{ value: xLabel, position: 'insideBottom', offset: -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
+              label={{ value: xLabel, position: 'insideBottom', offset: longBarLabels ? -45 : -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
 
 
 
@@ -1036,7 +1035,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              wrapperStyle={{ zIndex: 100 }}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0} isAnimationActive={false} allowEscapeViewBox={{ x: false, y: false }}
 
 
 
@@ -1074,9 +1073,8 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
           </BarChart>
 
-
-
         </ResponsiveContainer>
+        </div>
 
 
 
@@ -1088,7 +1086,8 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-  );
+    );
+  };
 
 
 
@@ -1236,7 +1235,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-              wrapperStyle={{ zIndex: 100 }}
+              wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0} isAnimationActive={false} allowEscapeViewBox={{ x: false, y: false }}
 
 
 
@@ -1584,59 +1583,43 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-        <div className={`w-full ${hasLegend ? 'h-72' : 'h-64'}`} >
-
-
-
+        <div className={`w-full overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent ${hasLegend || hasLongXLabels(chartData, resolvedXKey) ? 'h-72' : 'h-64'}`} >
+          <div className="h-full w-full" style={{ minWidth: getScrollMinWidth(chartData.length) }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
 
-
-
-            <LineChart data={chartData} margin={{ top: 10, right: 10, left: 55, bottom: hasLegend ? 80 : 45 }}>
-
-
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 55, bottom: hasLegend ? 80 : (hasLongXLabels(chartData, resolvedXKey) ? 65 : 45) }}>
 
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.5} />
 
-
-
               <XAxis
-
-
 
                 dataKey={resolvedXKey}
 
-
-
                 stroke="var(--text-secondary)"
 
+                fontSize={11}
 
+                interval={chartData.length <= 24 ? 0 : "preserveStartEnd"}
 
-                fontSize={12}
+                minTickGap={4}
 
-
+                padding={{ left: 10, right: 16 }}
 
                 tickLine={false}
 
-
-
                 axisLine={true}
 
+                angle={hasLongXLabels(chartData, resolvedXKey) ? -28 : 0}
 
+                textAnchor={hasLongXLabels(chartData, resolvedXKey) ? 'end' : 'middle'}
 
-                tick={{ fill: 'var(--text-secondary)' }}
+                tick={{ fill: 'var(--text-secondary)', fontSize: hasLongXLabels(chartData, resolvedXKey) ? 10 : 11 }}
 
+                tickFormatter={formatAxisTickShort}
 
+                height={hasLegend ? 45 : (hasLongXLabels(chartData, resolvedXKey) ? 60 : 30)}
 
-                tickFormatter={formatXAxisTick}
-
-
-
-                height={hasLegend ? 45 : 30}
-
-
-
-                label={{ value: xLabel, position: 'insideBottom', offset: hasLegend ? 15 : -25, fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
+                label={{ value: xLabel, position: 'insideBottom', offset: hasLegend ? 15 : (hasLongXLabels(chartData, resolvedXKey) ? -45 : -25), fill: 'var(--text-secondary)', fontSize: 12, fontWeight: 'bold' }}
 
 
 
@@ -1688,7 +1671,7 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                wrapperStyle={{ zIndex: 100 }}
+                wrapperStyle={{ zIndex: 100, pointerEvents: 'none', transition: 'none' }} animationDuration={0} isAnimationActive={false} allowEscapeViewBox={{ x: false, y: false }}
 
 
 
@@ -1802,9 +1785,8 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
             </LineChart>
 
-
-
           </ResponsiveContainer>
+          </div>
 
 
 
