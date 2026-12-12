@@ -49,6 +49,8 @@ export const SchedulerConfigCard = () => {
   const [frequency, setFrequency] = useState("daily");
   const [customValue, setCustomValue] = useState<number>(3);
   const [customUnit, setCustomUnit] = useState<"hours" | "minutes">("hours");
+  const [specificTimes, setSpecificTimes] = useState<string[]>(["06:00", "14:00"]);
+  const [newTimeInput, setNewTimeInput] = useState<string>("06:00");
   const [isActive, setIsActive] = useState(true);
   const [statusInfo, setStatusInfo] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -85,6 +87,10 @@ export const SchedulerConfigCard = () => {
             setCustomValue(parseInt(match[1], 10) || 1);
             setCustomUnit(match[2] === "m" ? "minutes" : "hours");
           }
+        } else if (freq.startsWith("times_")) {
+          setFrequency("specific_times");
+          const rawTimes = freq.slice(6).split(",").map((t: string) => t.trim()).filter(Boolean);
+          if (rawTimes.length > 0) setSpecificTimes(rawTimes);
         } else {
           setFrequency(freq);
         }
@@ -123,10 +129,16 @@ export const SchedulerConfigCard = () => {
       toast.error("Please enter a valid schedule time (HH:MM)");
       return;
     }
+    if (frequency === "specific_times" && specificTimes.length === 0) {
+      toast.error("Please add at least one time");
+      return;
+    }
     const effectiveFrequency =
       frequency === "custom"
         ? `custom_${Math.max(1, Number(customValue) || 1)}${customUnit === "minutes" ? "m" : "h"}`
-        : frequency;
+        : frequency === "specific_times"
+          ? `times_${specificTimes.join(",")}`
+          : frequency;
     setIsSaving(true);
     try {
       const res = await adminService.updateSchedulerConfig({
@@ -234,7 +246,48 @@ export const SchedulerConfigCard = () => {
               <option value="twice_daily">Twice a day (Every 12 Hours)</option>
               <option value="thrice_daily">3 times a day (Every 8 Hours)</option>
               <option value="custom">Custom Interval (Hours / Minutes)</option>
+              <option value="specific_times">Specific Times (Add Multiple Times)</option>
             </select>
+            {frequency === "specific_times" && (
+              <div className="flex flex-col gap-2 mt-1">
+                <div className="flex flex-wrap gap-1.5">
+                  {specificTimes.map((t) => (
+                    <span
+                      key={t}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 text-xs font-mono font-semibold"
+                    >
+                      {format12Hour(t)}
+                      <button
+                        type="button"
+                        onClick={() => setSpecificTimes((prev) => prev.filter((x) => x !== t))}
+                        className="hover:text-rose-500 ml-0.5"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="time"
+                    value={newTimeInput}
+                    onChange={(e) => setNewTimeInput(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent)] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newTimeInput && !specificTimes.includes(newTimeInput)) {
+                        setSpecificTimes((prev) => [...prev, newTimeInput].sort());
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 text-xs font-semibold"
+                  >
+                    + Add Time
+                  </button>
+                </div>
+              </div>
+            )}
             {frequency === "custom" && (
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-xs text-[var(--text-secondary)]">Every</span>
