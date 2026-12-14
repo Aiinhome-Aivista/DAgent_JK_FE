@@ -353,8 +353,8 @@ export const YearComparisonChartDynamic = ({
           });
 
           const MONTH_ORDER = [
-            "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-            "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+            "APR", "MAY", "JUN", "JUL", "AUG", "SEP",
+            "OCT", "NOV", "DEC", "JAN", "FEB", "MAR",
           ];
 
           const pivoted = Object.values(monthMap).sort(
