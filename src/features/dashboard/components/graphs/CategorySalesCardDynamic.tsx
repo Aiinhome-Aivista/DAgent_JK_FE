@@ -10,6 +10,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
   const [data, setData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<string>("2026");
+  const [metricMode, setMetricMode] = useState<"value" | "qty">("value");
   const sessionId = useSessionId();
   const { availableYears } = useAvailableYears();
 
@@ -43,10 +44,14 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               const numVal = parseFloat(String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(/[^0-9.]/g, ''));
               return rawTitle && !["0", "", "z", "null", "none"].includes(rawTitle.toLowerCase()) && numVal > 0;
             })
-            .map((item: any) => ({
-              title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
-              value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr")
-            }));
+            .map((item: any) => {
+              const numQty = Number(item.total_tyre_quantity ?? item.tyre_quantity ?? 0) || 0;
+              return {
+                title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
+                value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
+                qty: numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 }),
+              };
+            });
           setData(formattedData);
         } else {
           setData([]);
@@ -74,7 +79,33 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
           </span>
         </div>
 
-        {yearOptions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMetricMode("value")}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                metricMode === "value"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Value
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetricMode("qty")}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                metricMode === "qty"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Qty
+            </button>
+          </div>
+
+          {yearOptions.length > 0 && (
           <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 shrink-0 self-start sm:self-auto">
             <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
               Years:
@@ -99,7 +130,8 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               })}
             </div>
           </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="flex-1 min-h-[200px] flex items-center justify-center">
@@ -129,7 +161,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
                   className={`bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all ${colSpanClass}`}
                 >
                   <span className="text-indigo-950 font-bold text-lg">
-                    {item.value}
+                    {metricMode === "qty" ? item.qty : item.value}
                   </span>
                   <span className="text-slate-600 text-xs font-semibold text-center uppercase tracking-wider">
                     {item.title}

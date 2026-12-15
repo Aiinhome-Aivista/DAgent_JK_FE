@@ -136,6 +136,7 @@ export const TopBottomPerformanceChart = () => {
 
   const [dimension, setDimension] = useState<string>("Customers");
   const [days, setDays] = useState<string>("2");
+  const [metricMode, setMetricMode] = useState<"value" | "qty">("value");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [topData, setTopData] = useState<any[]>([]);
   const [bottomData, setBottomData] = useState<any[]>([]);
@@ -282,6 +283,7 @@ export const TopBottomPerformanceChart = () => {
                 <YAxis
                   type="category"
                   dataKey="name"
+                  interval={0}
                   tick={<CustomYAxisTick tickX={dynamicTickX} maxChars={maxCharsLimit} />}
                   axisLine={{ stroke: "#475569", strokeWidth: 1 }}
                   tickLine={false}
@@ -331,6 +333,32 @@ export const TopBottomPerformanceChart = () => {
         </div>
 
         <div className="flex items-center gap-3 ml-auto">
+          {/* Value / Qty toggle */}
+          <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMetricMode("value")}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                metricMode === "value"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Value
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetricMode("qty")}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                metricMode === "qty"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Qty
+            </button>
+          </div>
+
           {/* Dimension dropdown (Includes Tyres, Customers, Territories, Regions, Materials) */}
           <div className="flex items-center bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 hover:bg-slate-50 transition-colors focus-within:border-slate-300 focus-within:shadow-sm">
             <select

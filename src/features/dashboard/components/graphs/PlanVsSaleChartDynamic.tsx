@@ -343,7 +343,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                   fill="#D97706"
                   fontSize={11}
                   fontWeight="bold"
-                  dy={-10}
+                  dy={-8}
                 />
               </Line>
               <Bar
@@ -358,11 +358,11 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               >
                 <LabelList
                   dataKey="saleValue"
-                  position="top"
-                  fill="#0284C7"
+                  position="insideTop"
+                  fill="#ffffff"
                   fontSize={11}
                   fontWeight="bold"
-                  dy={-12}
+                  dy={8}
                 />
               </Bar>
               <Line
@@ -378,11 +378,11 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               >
                 <LabelList
                   dataKey="achevValue"
-                  position="top"
+                  position="bottom"
                   fill="#15803D"
                   fontSize={11}
                   fontWeight="bold"
-                  dy={-30}
+                  dy={12}
                   formatter={(val: any) => (val !== undefined && val !== null ? `${val}%` : '')}
                 />
               </Line>
