@@ -361,11 +361,26 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               >
                 <LabelList
                   dataKey="saleValue"
-                  position="insideTop"
-                  fill="#ffffff"
-                  fontSize={11}
-                  fontWeight="bold"
-                  dy={16}
+                  content={(props: any) => {
+                    const { x, y, width, height, value } = props;
+                    if (value === undefined || value === null) return null;
+                    const isShort = Number(height || 0) < 26;
+                    return (
+                      <text
+                        x={Number(x) + Number(width) / 2}
+                        y={isShort ? Number(y) - 6 : Number(y) + 18}
+                        fill={isShort ? "#0284C7" : "#ffffff"}
+                        stroke={isShort ? "#ffffff" : "none"}
+                        strokeWidth={isShort ? 3 : 0}
+                        paintOrder="stroke"
+                        textAnchor="middle"
+                        fontSize={11}
+                        fontWeight="bold"
+                      >
+                        {value}
+                      </text>
+                    );
+                  }}
                 />
               </Bar>
               <Line

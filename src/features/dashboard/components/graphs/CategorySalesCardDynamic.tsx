@@ -45,11 +45,14 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               return rawTitle && !["0", "", "z", "null", "none"].includes(rawTitle.toLowerCase()) && numVal > 0;
             })
             .map((item: any) => {
+              const numVal = parseFloat(String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(/[^0-9.]/g, '')) || 0;
               const numQty = Number(item.total_tyre_quantity ?? item.tyre_quantity ?? 0) || 0;
               return {
                 title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
                 value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
                 qty: numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 }),
+                rawVal: numVal,
+                rawQty: numQty,
               };
             });
           setData(formattedData);
@@ -66,6 +69,14 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
     fetchData();
   }, [sessionId, zone, region, selectedYear]);
 
+
+  const displayData = useMemo(() => {
+    const copy = [...data];
+    if (metricMode === "qty") {
+      return copy.sort((a, b) => (b.rawQty || 0) - (a.rawQty || 0));
+    }
+    return copy.sort((a, b) => (b.rawVal || 0) - (a.rawVal || 0));
+  }, [data, metricMode]);
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[300px]">
@@ -113,7 +124,15 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
             <div className="flex items-center gap-1 shrink-0">
               {yearOptions.map((year) => {
                 const isSelected = selectedYear === year;
-                return (
+                const displayData = useMemo(() => {
+    const copy = [...data];
+    if (metricMode === "qty") {
+      return copy.sort((a, b) => (b.rawQty || 0) - (a.rawQty || 0));
+    }
+    return copy.sort((a, b) => (b.rawVal || 0) - (a.rawVal || 0));
+  }, [data, metricMode]);
+
+  return (
                   <button
                     key={year}
                     type="button"
@@ -137,12 +156,12 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
       <div className="flex-1 min-h-[200px] flex items-center justify-center">
         {isLoading ? (
           <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-        ) : data.length > 0 ? (
+        ) : displayData.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4 w-full">
-            {data.map((item, index) => {
-              const isLastSingleOnMd = data.length % 3 === 1 && index === data.length - 1;
-              const isLastPairOnMd = data.length % 3 === 2 && index >= data.length - 2;
-              const isLastOddOnSm = data.length % 2 !== 0 && index === data.length - 1;
+            {displayData.map((item, index) => {
+              const isLastSingleOnMd = displayData.length % 3 === 1 && index === displayData.length - 1;
+              const isLastPairOnMd = displayData.length % 3 === 2 && index >= displayData.length - 2;
+              const isLastOddOnSm = displayData.length % 2 !== 0 && index === displayData.length - 1;
 
 
               let colSpanClass = "sm:col-span-1 md:col-span-2";
@@ -155,7 +174,15 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               }
 
 
-              return (
+              const displayData = useMemo(() => {
+    const copy = [...data];
+    if (metricMode === "qty") {
+      return copy.sort((a, b) => (b.rawQty || 0) - (a.rawQty || 0));
+    }
+    return copy.sort((a, b) => (b.rawVal || 0) - (a.rawVal || 0));
+  }, [data, metricMode]);
+
+  return (
                 <div
                   key={index}
                   className={`bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all ${colSpanClass}`}
