@@ -70,13 +70,9 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
   }, [sessionId, zone, region, selectedYear]);
 
 
-  const displayData = useMemo(() => {
-    const copy = [...data];
-    if (metricMode === "qty") {
-      return copy.sort((a, b) => (b.rawQty || 0) - (a.rawQty || 0));
-    }
-    return copy.sort((a, b) => (b.rawVal || 0) - (a.rawVal || 0));
-  }, [data, metricMode]);
+  const displayData = [...data].sort((a, b) =>
+    metricMode === "qty" ? (b.rawQty || 0) - (a.rawQty || 0) : (b.rawVal || 0) - (a.rawVal || 0)
+  );
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[300px]">
@@ -124,13 +120,9 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
             <div className="flex items-center gap-1 shrink-0">
               {yearOptions.map((year) => {
                 const isSelected = selectedYear === year;
-                const displayData = useMemo(() => {
-    const copy = [...data];
-    if (metricMode === "qty") {
-      return copy.sort((a, b) => (b.rawQty || 0) - (a.rawQty || 0));
-    }
-    return copy.sort((a, b) => (b.rawVal || 0) - (a.rawVal || 0));
-  }, [data, metricMode]);
+                const displayData = [...data].sort((a, b) =>
+    metricMode === "qty" ? (b.rawQty || 0) - (a.rawQty || 0) : (b.rawVal || 0) - (a.rawVal || 0)
+  );
 
   return (
                   <button
@@ -174,13 +166,9 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               }
 
 
-              const displayData = useMemo(() => {
-    const copy = [...data];
-    if (metricMode === "qty") {
-      return copy.sort((a, b) => (b.rawQty || 0) - (a.rawQty || 0));
-    }
-    return copy.sort((a, b) => (b.rawVal || 0) - (a.rawVal || 0));
-  }, [data, metricMode]);
+              const displayData = [...data].sort((a, b) =>
+    metricMode === "qty" ? (b.rawQty || 0) - (a.rawQty || 0) : (b.rawVal || 0) - (a.rawVal || 0)
+  );
 
   return (
                 <div
