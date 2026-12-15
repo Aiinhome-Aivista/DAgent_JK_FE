@@ -324,6 +324,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               />
               <Legend
                 verticalAlign="top"
+                align="right"
                 wrapperStyle={{ paddingBottom: "20px" }}
               />
               <Line
