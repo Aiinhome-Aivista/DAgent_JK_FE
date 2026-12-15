@@ -403,7 +403,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                   paintOrder="stroke"
                   fontSize={11}
                   fontWeight="bold"
-                  dy={-6}
+                  dy={-14}
                   formatter={(val: any) => (val !== undefined && val !== null ? `${val}%` : '')}
                 />
               </Line>
