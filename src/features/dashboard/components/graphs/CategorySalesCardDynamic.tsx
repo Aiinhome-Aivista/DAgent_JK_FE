@@ -120,11 +120,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
             <div className="flex items-center gap-1 shrink-0">
               {yearOptions.map((year) => {
                 const isSelected = selectedYear === year;
-                const displayData = [...data].sort((a, b) =>
-    metricMode === "qty" ? (b.rawQty || 0) - (a.rawQty || 0) : (b.rawVal || 0) - (a.rawVal || 0)
-  );
-
-  return (
+                return (
                   <button
                     key={year}
                     type="button"
@@ -166,11 +162,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               }
 
 
-              const displayData = [...data].sort((a, b) =>
-    metricMode === "qty" ? (b.rawQty || 0) - (a.rawQty || 0) : (b.rawVal || 0) - (a.rawVal || 0)
-  );
-
-  return (
+              return (
                 <div
                   key={index}
                   className={`bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all ${colSpanClass}`}
