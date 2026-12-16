@@ -828,11 +828,6 @@ export const DashboardGraphs = ({ isWorkspacesLoading }: { isWorkspacesLoading?:
       <PlanVsSaleChartDynamic
         initialZone={effectiveZone}
         lockZone={userHierarchy?.isZoneRestricted}
-        onZoneClick={(zone) => {
-          if (!userHierarchy?.isZoneRestricted) {
-            setSelectedZone(zone);
-          }
-        }}
       />
 
       {/* 3. Chart 2: Year-wise Sales Comparison */}

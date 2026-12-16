@@ -41,11 +41,11 @@ export const ChatMessage = React.memo(({ message }: ChatMessageProps) => {
 
         <div
           className={`
-            text-[9px] font-mono uppercase tracking-widest opacity-40
-            ${isAssistant ? 'text-[var(--text-secondary)]' : 'text-white/80'}
+            text-[9px] font-mono uppercase tracking-widest mt-1
+            ${isAssistant ? 'text-slate-800 opacity-70' : 'text-white/80'}
           `}
         >
-          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
         </div>
       </div>
     </motion.div>
