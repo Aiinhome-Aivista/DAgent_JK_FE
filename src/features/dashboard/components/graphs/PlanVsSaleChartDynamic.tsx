@@ -550,7 +550,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 dataKey="saleValue"
                 name="Sale Value"
                 fill="#0EA5E9"
-                barSize={38}
+                barSize={46}
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
                 onClick={level !== "territory" ? handleDrilldown : undefined}
@@ -616,16 +616,17 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                       }
                     }
 
+                    const insideFontSize = String(value).length >= 7 ? 10 : 11;
                     return (
                       <text
                         x={Number(x) + Number(width) / 2}
                         y={yPos}
                         fill={isInside ? "#ffffff" : "#0284C7"}
                         stroke={isInside ? "#0EA5E9" : "#ffffff"}
-                        strokeWidth={isInside ? 4 : 5}
+                        strokeWidth={isInside ? 2.5 : 5}
                         paintOrder="stroke"
                         textAnchor="middle"
-                        fontSize={11}
+                        fontSize={isInside ? insideFontSize : 11}
                         fontWeight="bold"
                         style={{ pointerEvents: "none" }}
                       >
