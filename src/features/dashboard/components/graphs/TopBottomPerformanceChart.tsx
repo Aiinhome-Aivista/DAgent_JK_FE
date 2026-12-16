@@ -300,6 +300,11 @@ export const TopBottomPerformanceChart = () => {
                     boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                   }}
                   formatter={(value: any, name: any, props: any) => {
+                    if (metricMode === "qty") {
+                      const rawQty = props?.payload?.tyre_quantity ?? value;
+                      const unit = props?.payload?.qty_unit || "Nos";
+                      return [`${Number(rawQty || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })} ${unit}`, "Tyre Quantity"];
+                    }
                     const rawVal = props?.payload?.sales_value ?? value;
                     return [config.formatTooltip(Number(rawVal)), "Sales Value"];
                   }}

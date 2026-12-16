@@ -50,7 +50,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               return {
                 title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
                 value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
-                qty: numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 }),
+                qty: `${numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 })} ${item.qty_unit || "Nos"}`,
                 rawVal: numVal,
                 rawQty: numQty,
               };
