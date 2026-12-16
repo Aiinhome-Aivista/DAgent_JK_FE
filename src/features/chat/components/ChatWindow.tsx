@@ -133,7 +133,7 @@ export const ChatWindow = ({
             {isCollapsed ? <Plus className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
           </button>
           <div className="flex items-center gap-3">
-            <h3 className="font-black text-base tracking-tight leading-none">
+            <h3 className="font-black text-base tracking-tight leading-none text-slate-800">
               Speak to your data
             </h3>
             {workspaceName && (
@@ -342,7 +342,7 @@ export const ChatWindow = ({
           {/* Right Column: Critical Insights (1/3 width, only in chat mode) */}
           {mode === "chat" && (
             <div className="w-1/3 bg-[var(--surface)]/50 p-4 flex flex-col relative z-30 min-h-0">
-              <h4 className="text-xs font-black uppercase tracking-widest text-[var(--text-secondary)] mb-3 flex items-center gap-2 flex-shrink-0">
+              <h4 className="text-xs font-black uppercase tracking-widest text-slate-800 mb-3 flex items-center gap-2 flex-shrink-0">
                 <Sparkles className="w-3 h-3 text-[var(--accent)]" /> Critical
                 Insights
               </h4>

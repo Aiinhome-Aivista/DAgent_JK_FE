@@ -21,7 +21,7 @@ export const ChatMessage = React.memo(({ message }: ChatMessageProps) => {
         className={`
           max-w-[90%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm
           ${isAssistant
-            ? 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] rounded-tl-none'
+            ? 'bg-[var(--surface)] border border-[var(--border)] text-slate-800 rounded-tl-none'
             : 'bg-[var(--accent)] text-white rounded-tr-none shadow-lg shadow-[var(--accent)]/10'}
         `}
       >

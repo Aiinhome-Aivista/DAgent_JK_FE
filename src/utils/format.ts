@@ -132,6 +132,9 @@ export const formatChatMessage = (text: string, isAssistant: boolean): string =>
   // Remove verbose limit notices from automated answer
   text = text.replace(/Since the result exceeds the \d+-record display limit,\s*/gi, '');
 
+  // Bold any "TITLE: ..." line in chat messages
+  text = text.replace(/^(?!\*\*)TITLE:\s*(.+)$/gim, '**TITLE:** $1');
+
 
   // Tailored classes based on message owner/theme to ensure high-end aesthetics
   const linkClass = isAssistant
