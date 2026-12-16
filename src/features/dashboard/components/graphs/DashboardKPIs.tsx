@@ -186,6 +186,7 @@ export const DashboardKPIs = () => {
     try {
       const clean = timeStr.replace(" GMT", "").trim();
       const parts = clean.split(" ");
+      const datePart = parts.length > 1 && /^\d{4}-\d{2}-\d{2}$/.test(parts[0]) ? parts[0] : "";
       const timePart = parts.length > 1 ? parts[parts.length - 1] : parts[0];
       if (timePart.includes(":")) {
         const [h, m] = timePart.split(":");
@@ -193,12 +194,26 @@ export const DashboardKPIs = () => {
         if (!isNaN(hour)) {
           const ampm = hour >= 12 ? "PM" : "AM";
           const displayHour = hour % 12 || 12;
-          return `${displayHour.toString().padStart(2, "0")}:${m} ${ampm}`;
+          const formattedTime = `${displayHour.toString().padStart(2, "0")}:${m} ${ampm}`;
+          if (datePart) {
+            const [yr, mo, dy] = datePart.split("-").map(Number);
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const formattedDate = `${String(dy).padStart(2, "0")} ${months[mo - 1] || mo} ${yr}`;
+            return `${formattedDate}, ${formattedTime}`;
+          }
+          return formattedTime;
         }
       }
       const d = new Date(timeStr);
-      if (isNaN(d.getTime())) return timeStr.split(" ")[1] || timeStr;
-      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      if (isNaN(d.getTime())) return timeStr;
+      return d.toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
     } catch {
       return timeStr;
     }

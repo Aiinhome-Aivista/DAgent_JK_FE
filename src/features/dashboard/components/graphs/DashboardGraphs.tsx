@@ -481,9 +481,9 @@ const SummaryCard = ({ isWorkspacesLoading }: { isWorkspacesLoading?: boolean })
             {formattedDateTime && (
               <span
                 className="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full cursor-default select-none ml-1.5"
-                title={rawTimestamp ? `Last Updated / Synced: ${new Date(rawTimestamp).toLocaleString()}` : "Last Updated / Synced"}
+                title={rawTimestamp ? `Last Synced: ${new Date(rawTimestamp).toLocaleString()}` : "Last Synced"}
               >
-                {formattedDateTime}
+                Last Synced: {formattedDateTime}
               </span>
             )}
           </div>
