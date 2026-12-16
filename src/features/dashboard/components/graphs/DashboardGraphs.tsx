@@ -470,12 +470,12 @@ const SummaryCard = ({ isWorkspacesLoading }: { isWorkspacesLoading?: boolean })
   return (
     <div className="bg-white px-5 py-2.5 rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 shadow-sm flex flex-col gap-2 relative overflow-hidden transition-all duration-300 hover:shadow-md">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full min-w-0">
           <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div className="flex items-center justify-between gap-3 w-full min-w-0">
-            <h3 className="font-bold text-slate-800 text-[15px] leading-snug truncate">
+            <h3 className="font-bold text-slate-800 text-base leading-snug truncate">
               {title}
             </h3>
             {formattedDateTime && (
