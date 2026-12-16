@@ -589,9 +589,8 @@ export const DomesticSalesValueAchievementCard = () => {
                 <button
                   key={idx}
                   onClick={() => setActiveTabIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${
-                    activeTabIndex === idx ? "w-4 bg-indigo-600" : "w-1.5 bg-slate-300"
-                  }`}
+                  className={`h-1.5 rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${activeTabIndex === idx ? "w-4 bg-indigo-600" : "w-1.5 bg-slate-300"
+                    }`}
                 />
               ))}
             </div>
@@ -617,10 +616,10 @@ export const DomesticSalesValueAchievementCard = () => {
                 activeTabIndex === 0
                   ? (isSheet1Loading || isSheet3Loading)
                   : activeTabIndex === 1
-                  ? isSheet2Loading
-                  : activeTabIndex === 2
-                  ? isSheet3Loading
-                  : isSheet4Loading
+                    ? isSheet2Loading
+                    : activeTabIndex === 2
+                      ? isSheet3Loading
+                      : isSheet4Loading
               }
               masterMonths={months}
             />
@@ -724,16 +723,25 @@ export const DomesticSalesValueAchievementCard = () => {
 
               <tbody>
                 {sheet1Data.map((row, idx) => {
-                  const isGrandTotal = row.market_segment.toLowerCase().includes("total replacement") || row.market_segment.toLowerCase().includes("total (repl + export)") || row.market_segment.trim().toLowerCase() === "domestic";
-                  const isSubtotal = row.is_total || row.market_segment.includes("Repl") || (row.market_segment.includes("Total") && !isGrandTotal);
-                  
+                  const segLower = row.market_segment.trim().toLowerCase();
+                  const isGrandTotal =
+                    segLower.includes("total replacement") ||
+                    segLower.includes("total (repl + export)") ||
+                    segLower === "total" ||
+                    segLower === "domestic";
+                  const isSubtotal =
+                    !isGrandTotal &&
+                    (row.is_total ||
+                      row.market_segment.includes("Repl") ||
+                      row.market_segment.includes("Total"));
+
                   const rowBg = isGrandTotal
                     ? "bg-[#ffe082] font-bold text-slate-900 border-t-2 border-amber-300"
                     : isSubtotal
-                    ? "bg-[#fff59d] font-bold text-slate-900"
-                    : idx % 2 === 0
-                    ? "bg-white hover:bg-slate-50/80"
-                    : "bg-slate-50/50 hover:bg-slate-50";
+                      ? "bg-[#fff59d] font-bold text-slate-900"
+                      : idx % 2 === 0
+                        ? "bg-white hover:bg-slate-50/80"
+                        : "bg-slate-50/50 hover:bg-slate-50";
 
                   return (
                     <tr key={idx} className={`${rowBg} transition-colors text-slate-700`}>
@@ -759,13 +767,12 @@ export const DomesticSalesValueAchievementCard = () => {
                         {fmtNum(row.sale_for_the_day)}
                       </td>
                       <td
-                        className={`border border-slate-300 px-3 py-2 text-center font-bold ${
-                          row.growth_over_lysmt < 0
-                            ? "text-red-600"
-                            : row.growth_over_lysmt > 0
+                        className={`border border-slate-300 px-3 py-2 text-center font-bold ${row.growth_over_lysmt < 0
+                          ? "text-red-600"
+                          : row.growth_over_lysmt > 0
                             ? "text-emerald-600"
                             : "text-slate-700"
-                        }`}
+                          }`}
                       >
                         {row.growth_over_lysmt !== undefined ? `${Math.round(row.growth_over_lysmt)}%` : "0%"}
                       </td>
@@ -844,8 +851,8 @@ export const DomesticSalesValueAchievementCard = () => {
                   const rowBg = isTotal
                     ? "bg-[#fff59d] font-bold text-slate-900"
                     : idx % 2 === 0
-                    ? "bg-white hover:bg-slate-50/80"
-                    : "bg-slate-50/50 hover:bg-slate-50";
+                      ? "bg-white hover:bg-slate-50/80"
+                      : "bg-slate-50/50 hover:bg-slate-50";
 
                   return (
                     <tr key={idx} className={`${rowBg} transition-colors text-slate-700`}>
@@ -973,8 +980,8 @@ export const DomesticSalesValueAchievementCard = () => {
                   const rowBg = isTotal
                     ? "bg-[#fff59d] font-bold text-slate-900"
                     : idx % 2 === 0
-                    ? "bg-white hover:bg-slate-50/80"
-                    : "bg-slate-50/50 hover:bg-slate-50";
+                      ? "bg-white hover:bg-slate-50/80"
+                      : "bg-slate-50/50 hover:bg-slate-50";
 
                   return (
                     <tr key={idx} className={`${rowBg} transition-colors text-slate-700`}>
@@ -1158,16 +1165,14 @@ export const DomesticSalesValueAchievementCard = () => {
                       {isFirstOfZone && (
                         <td
                           rowSpan={zoneSpan}
-                          className={`border border-slate-300 px-3 py-1.5 text-center font-bold align-middle whitespace-nowrap ${
-                            isTotal ? "bg-[#fef08a] text-slate-900" : "bg-white text-slate-900"
-                          }`}
+                          className={`border border-slate-300 px-3 py-1.5 text-center font-bold align-middle whitespace-nowrap ${isTotal ? "bg-[#fef08a] text-slate-900" : "bg-white text-slate-900"
+                            }`}
                         >
                           {row.zone}
                         </td>
                       )}
-                      <td className={`border border-slate-300 px-2 py-1.5 text-center font-semibold whitespace-nowrap ${
-                        isTarget ? "text-emerald-700" : isAchv ? "text-indigo-600" : "text-slate-800"
-                      }`}>
+                      <td className={`border border-slate-300 px-2 py-1.5 text-center font-semibold whitespace-nowrap ${isTarget ? "text-emerald-700" : isAchv ? "text-indigo-600" : "text-slate-800"
+                        }`}>
                         {row.row_type}
                       </td>
 

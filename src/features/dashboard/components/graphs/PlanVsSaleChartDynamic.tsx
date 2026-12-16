@@ -85,7 +85,7 @@ function computeSmartLabelPositions(
 
     // 2. Place Plan & Achieved labels avoiding Sale label, each other, and other dot
     const pickOffset = (yDot: number, otherDotY: number): number => {
-      const offsets = [-13, 18, -26, 30, -39, 42];
+      const offsets = [-13, 18, -26, 30, -39, 42, -54, -68];
       let bestOff = offsets[0];
       let bestScore = -Infinity;
 
