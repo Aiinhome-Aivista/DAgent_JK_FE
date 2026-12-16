@@ -12,6 +12,13 @@ import {
   Cell,
 } from "recharts";
 import { COLORS } from "./mockData";
+
+const BAR_COLORS = [
+  ...COLORS,
+  "#0ea5e9",
+  "#ec4899",
+  "#14b8a6",
+].slice(0, 10);
 import { FilterSelect, useAvailableYears, useSessionId, queuedFetch } from "./dashboardHooks";
 import { defaultConfig, API_ENDPOINTS } from "@/src/services/api.config";
 import { getUserHierarchy } from "../../../../utils/userHierarchy";
@@ -415,7 +422,7 @@ export const TyreSalesChartDynamic = ({
                 {tyreData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={COLORS[index % COLORS.length]}
+                    fill={BAR_COLORS[index % BAR_COLORS.length]}
                   />
                 ))}
               </Bar>
