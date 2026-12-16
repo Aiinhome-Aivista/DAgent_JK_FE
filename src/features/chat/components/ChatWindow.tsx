@@ -140,7 +140,7 @@ export const ChatWindow = ({
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] tracking-normal font-bold">
                 <span>{workspaceName}</span>
                 <span className="opacity-50">•</span>
-                <span>{chatSessionName || "New Query"}</span>
+                <span className="font-extrabold text-[var(--text-primary)]">{chatSessionName || "New Query"}</span>
               </div>
             )}
           </div>
