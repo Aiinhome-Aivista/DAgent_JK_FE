@@ -2,7 +2,7 @@ import React from 'react';
 import { Message } from '../types';
 import { motion } from 'motion/react';
 import { ChatVisualization } from './ChatVisualization';
-import { formatChatMessage } from '../../../utils/format';
+import { formatChatMessage, handleAccountGroupViewClick } from '../../../utils/format';
 
 interface ChatMessageProps {
   message: Message;
@@ -26,6 +26,7 @@ export const ChatMessage = React.memo(({ message }: ChatMessageProps) => {
         `}
       >
         <div
+          onClick={isAssistant ? handleAccountGroupViewClick : undefined}
           className="prose-chat break-words"
           dangerouslySetInnerHTML={{ __html: formatChatMessage(message.content, isAssistant) }}
         />
