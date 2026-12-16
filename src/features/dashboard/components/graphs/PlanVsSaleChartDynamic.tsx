@@ -30,11 +30,11 @@ interface SmartLabelPos {
   achDy: number;
 }
 
-const CHART_HEIGHT = 380;
-const MARGIN_TOP = 35;
-const MARGIN_BOTTOM = 40;
-// Approximate plot height accounting for angled X-axis ticks (~40px)
-const EST_PLOT_HEIGHT = CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM - 40; // ~265px
+const CHART_HEIGHT = 400;
+const MARGIN_TOP = 38;
+const MARGIN_BOTTOM = 12;
+const X_AXIS_HEIGHT = 70;
+const EST_PLOT_HEIGHT = CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM - X_AXIS_HEIGHT; // 280px exact
 
 function computeSmartLabelPositions(
   data: any[],
@@ -56,29 +56,54 @@ function computeSmartLabelPositions(
 
     const occupied: number[] = [];
 
-    // If bar is short, Sale label sits above the bar (around yBarTop - 8)
-    if (estBarH < 28) {
-      occupied.push(yBarTop - 8);
+    // 1. Reserve Sale label position (inside bar if tall enough & clear, else above bar)
+    let saleInside = estBarH >= 28;
+    let saleY = yBarTop - 8;
+    if (saleInside) {
+      const candidates = [
+        yBarTop + estBarH / 2 + 4,
+        yBarTop + 17,
+        EST_PLOT_HEIGHT - 10,
+      ].filter((cy) => cy >= yBarTop + 13 && cy <= EST_PLOT_HEIGHT - 7);
+      let best = candidates[0] ?? yBarTop + estBarH / 2 + 4;
+      let bestDist = -1;
+      for (const c of candidates) {
+        const dist = Math.min(Math.abs(c - yPlan), Math.abs(c - yAch));
+        if (dist > bestDist) {
+          bestDist = dist;
+          best = c;
+        }
+      }
+      if (estBarH < 46 && bestDist < 14 && Math.min(Math.abs(yBarTop - 8 - yPlan), Math.abs(yBarTop - 8 - yAch)) > bestDist) {
+        saleInside = false;
+        saleY = yBarTop - 8;
+      } else {
+        saleY = best;
+      }
     }
+    occupied.push(saleY);
 
-    const pickOffset = (yDot: number): number => {
-      const offsets = [-11, 17, -24, 29, -37];
+    // 2. Place Plan & Achieved labels avoiding Sale label, each other, and other dot
+    const pickOffset = (yDot: number, otherDotY: number): number => {
+      const offsets = [-13, 18, -26, 30, -39, 42];
       let bestOff = offsets[0];
-      let bestMinDist = -1;
+      let bestScore = -Infinity;
 
       for (const off of offsets) {
         const cy = yDot + off;
-        if (cy < -20 || cy > EST_PLOT_HEIGHT - 4) continue;
-        const minDist = occupied.reduce(
+        if (cy < -24 || cy > EST_PLOT_HEIGHT - 4) continue;
+        const labelDist = occupied.reduce(
           (min, oy) => Math.min(min, Math.abs(cy - oy)),
           Infinity
         );
-        if (minDist >= 18) {
+        const dotDist = Math.abs(cy - otherDotY);
+        if (labelDist >= 17 && dotDist >= 12) {
           occupied.push(cy);
           return off;
         }
-        if (minDist > bestMinDist) {
-          bestMinDist = minDist;
+        const score = Math.min(labelDist, dotDist + 3);
+        if (score > bestScore) {
+          bestScore = score;
           bestOff = off;
         }
       }
@@ -86,17 +111,17 @@ function computeSmartLabelPositions(
       return bestOff;
     };
 
-    let planDy = -11;
-    let achDy = -11;
+    let planDy = -13;
+    let achDy = -13;
     if (yPlan <= yAch) {
-      planDy = pickOffset(yPlan);
-      achDy = pickOffset(yAch);
+      planDy = pickOffset(yPlan, yAch);
+      achDy = pickOffset(yAch, yPlan);
     } else {
-      achDy = pickOffset(yAch);
-      planDy = pickOffset(yPlan);
+      achDy = pickOffset(yAch, yPlan);
+      planDy = pickOffset(yPlan, yAch);
     }
 
-    return { saleInside: estBarH >= 28, saleDyFromTop: 0, planDy, achDy };
+    return { saleInside, saleDyFromTop: 0, planDy, achDy };
   });
 }
 
@@ -256,18 +281,24 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
   }, [sessionId, level, selectedZone, selectedRegion, isRestricted, assignedZone, assignedRegion]);
 
   const handleDrilldown = (data: any) => {
-    const item = data?.payload || data;
-    if (!item) return;
+    const rawItem = data?.payload || data;
+    if (!rawItem) return;
+    const item =
+      rawItem.zone || rawItem.region || rawItem.city
+        ? rawItem
+        : typeof data?.index === "number" && dynamicRegionData[data.index]
+        ? dynamicRegionData[data.index]
+        : { ...rawItem, city: rawItem.value || rawItem.city };
 
     if (level === "zone") {
-      const clickedZone = item.zone || getShortCode(item.city || item.originalZone || "");
+      const clickedZone = item.zone || getShortCode(item.city || item.originalZone || item.value || "");
       if (clickedZone) {
         setSelectedZone(clickedZone);
         setLevel("region");
         if (onZoneClick) onZoneClick(clickedZone);
       }
     } else if (level === "region") {
-      const clickedRegion = item.region || item.city || item.originalZone;
+      const clickedRegion = item.region || item.city || item.originalZone || item.value;
       if (clickedRegion) {
         setSelectedRegion(clickedRegion);
         setLevel("territory");
@@ -395,7 +426,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
           className="relative"
           style={{
             height: `${CHART_HEIGHT}px`,
-            minWidth: dynamicRegionData.length > 0 ? `${Math.max(600, dynamicRegionData.length * 68)}px` : "100%",
+            minWidth: dynamicRegionData.length > 0 ? `${Math.max(600, dynamicRegionData.length * 76)}px` : "100%",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -416,17 +447,40 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               />
               <XAxis
                 dataKey="city"
+                height={X_AXIS_HEIGHT}
                 axisLine={{ stroke: "#CBD5E1" }}
                 tickLine={false}
-                angle={-30}
-                tick={{
-                  fill: "#64748B",
-                  fontSize: 10,
-                  textAnchor: "end",
-                  dy: 10,
-                  cursor: level !== "territory" ? "pointer" : "default",
+                interval={0}
+                tick={(tickProps: any) => {
+                  const { x, y, payload, index } = tickProps;
+                  const canClick = level !== "territory";
+                  return (
+                    <g transform={`translate(${x},${y + 10})`}>
+                      <text
+                        x={0}
+                        y={0}
+                        textAnchor="end"
+                        fill="#64748B"
+                        fontSize={10}
+                        transform="rotate(-30)"
+                        className={canClick ? "cursor-pointer hover:fill-[#0284C7] transition-colors" : ""}
+                        style={{ cursor: canClick ? "pointer" : "default" }}
+                        onClick={(e) => {
+                          if (!canClick) return;
+                          e.stopPropagation();
+                          const target =
+                            dynamicRegionData[index] || {
+                              value: payload?.value,
+                              index,
+                            };
+                          handleDrilldown(target);
+                        }}
+                      >
+                        {payload?.value}
+                      </text>
+                    </g>
+                  );
                 }}
-                onClick={level !== "territory" ? handleDrilldown : undefined}
               />
               <YAxis
                 yAxisId="left"
@@ -464,20 +518,21 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 dot={{ fill: "#F59E0B", stroke: "#ffffff", strokeWidth: 2, r: 4 }}
                 activeDot={{ r: 6 }}
                 connectNulls={false}
+                isAnimationActive={false}
               >
                 <LabelList
                   dataKey="planValue"
                   content={(props: any) => {
                     const { x, y, value, index } = props;
                     if (value === undefined || value === null || x === undefined || y === undefined) return null;
-                    const dy = labelPositions[index]?.planDy ?? -11;
+                    const dy = labelPositions[index]?.planDy ?? -13;
                     return (
                       <text
                         x={Number(x)}
                         y={Number(y) + dy}
                         fill="#D97706"
                         stroke="#ffffff"
-                        strokeWidth={4}
+                        strokeWidth={5}
                         paintOrder="stroke"
                         textAnchor="middle"
                         fontSize={11}
@@ -495,8 +550,9 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 dataKey="saleValue"
                 name="Sale Value"
                 fill="#0EA5E9"
-                barSize={40}
+                barSize={38}
                 radius={[4, 4, 0, 0]}
+                isAnimationActive={false}
                 onClick={level !== "territory" ? handleDrilldown : undefined}
                 cursor={level !== "territory" ? "pointer" : "default"}
               >
@@ -507,29 +563,50 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                     if (value === undefined || value === null || x === undefined || y === undefined) return null;
                     const h = Number(height || 0);
                     const yTop = Number(y);
-                    const isInside = h >= 28;
+                    const yBottom = yTop + h;
+                    const row = dynamicRegionData[index];
+                    const saleVal = Number(value) || 0;
+                    const planVal = Number(row?.planValue) || 0;
+                    const achVal = Number(row?.achevValue) || 0;
+                    const pxPerUnitL = saleVal > 0 ? h / saleVal : 0;
+                    const yPlanReal = pxPerUnitL > 0 ? yBottom - planVal * pxPerUnitL : -999;
+                    const estPlotH = pxPerUnitL > 0 ? leftMax * pxPerUnitL : h;
+                    const yAchReal = yBottom - (achVal / (rightMax || 1)) * estPlotH;
+                    const yPlanLabel = yPlanReal + (labelPositions[index]?.planDy ?? -11);
+                    const yAchLabel = yAchReal + (labelPositions[index]?.achDy ?? -11);
 
+                    let isInside = h >= 28;
                     let yPos = yTop - 8;
+
                     if (isInside) {
                       if (h < 46) {
-                        yPos = yTop + h / 2 + 4;
+                        const midY = yTop + h / 2 + 4;
+                        const aboveY = yTop - 8;
+                        const midDist = Math.min(
+                          Math.abs(midY - yPlanLabel),
+                          Math.abs(midY - yAchLabel)
+                        );
+                        const aboveDist = Math.min(
+                          Math.abs(aboveY - yPlanLabel),
+                          Math.abs(aboveY - yAchLabel)
+                        );
+                        if (midDist < 16 && aboveDist > midDist) {
+                          isInside = false;
+                          yPos = aboveY;
+                        } else {
+                          yPos = midY;
+                        }
                       } else {
-                        // Compute real pixel Y of Plan & Achieved dots to pick the clearest spot inside the bar
-                        const row = dynamicRegionData[index];
-                        const saleVal = Number(value) || 0;
-                        const planVal = Number(row?.planValue) || 0;
-                        const achVal = Number(row?.achevValue) || 0;
-                        const yBottom = yTop + h;
-                        const pxPerUnitL = saleVal > 0 ? h / saleVal : 0;
-                        const yPlanReal = pxPerUnitL > 0 ? yBottom - planVal * pxPerUnitL : -999;
-                        const estPlotH = pxPerUnitL > 0 ? leftMax * pxPerUnitL : h;
-                        const yAchReal = yBottom - (achVal / (rightMax || 1)) * estPlotH;
-
                         const candidates = [yTop + h / 2 + 4, yTop + 17, yBottom - 10];
                         let best = candidates[0];
                         let bestDist = -1;
                         for (const c of candidates) {
-                          const d = Math.min(Math.abs(c - yPlanReal), Math.abs(c - yAchReal));
+                          const d = Math.min(
+                            Math.abs(c - yPlanReal),
+                            Math.abs(c - yAchReal),
+                            Math.abs(c - yPlanLabel),
+                            Math.abs(c - yAchLabel)
+                          );
                           if (d > bestDist) {
                             bestDist = d;
                             best = c;
@@ -544,8 +621,8 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                         x={Number(x) + Number(width) / 2}
                         y={yPos}
                         fill={isInside ? "#ffffff" : "#0284C7"}
-                        stroke={isInside ? "none" : "#ffffff"}
-                        strokeWidth={isInside ? 0 : 4}
+                        stroke={isInside ? "#0EA5E9" : "#ffffff"}
+                        strokeWidth={isInside ? 4 : 5}
                         paintOrder="stroke"
                         textAnchor="middle"
                         fontSize={11}
@@ -568,20 +645,21 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 dot={{ fill: "#84CC16", stroke: "#ffffff", strokeWidth: 2, r: 4 }}
                 activeDot={{ r: 6 }}
                 connectNulls={false}
+                isAnimationActive={false}
               >
                 <LabelList
                   dataKey="achevValue"
                   content={(props: any) => {
                     const { x, y, value, index } = props;
                     if (value === undefined || value === null || x === undefined || y === undefined) return null;
-                    const dy = labelPositions[index]?.achDy ?? -11;
+                    const dy = labelPositions[index]?.achDy ?? -13;
                     return (
                       <text
                         x={Number(x)}
                         y={Number(y) + dy}
                         fill="#15803D"
                         stroke="#ffffff"
-                        strokeWidth={4}
+                        strokeWidth={5}
                         paintOrder="stroke"
                         textAnchor="middle"
                         fontSize={11}
