@@ -10,7 +10,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   LabelList,
 } from "recharts";
@@ -23,6 +22,111 @@ interface PlanVsSaleChartProps {
 }
 
 type DrilldownLevel = "zone" | "region" | "territory";
+
+interface SmartLabelPos {
+  saleInside: boolean;
+  saleDyFromTop: number;
+  planDy: number;
+  achDy: number;
+}
+
+const CHART_HEIGHT = 380;
+const MARGIN_TOP = 35;
+const MARGIN_BOTTOM = 40;
+const PLOT_HEIGHT = CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM; // 305px
+
+function computeSmartLabelPositions(
+  data: any[],
+  leftMax: number,
+  rightMax: number
+): SmartLabelPos[] {
+  const toY = (val: number, max: number) =>
+    PLOT_HEIGHT * (1 - Math.max(0, Math.min(val, max)) / (max || 1));
+
+  return data.map((d) => {
+    const saleVal = Number(d.saleValue) || 0;
+    const planVal = Number(d.planValue) || 0;
+    const achVal = Number(d.achevValue) || 0;
+
+    const yBarTop = toY(saleVal, leftMax);
+    const barH = PLOT_HEIGHT - yBarTop;
+    const yPlan = toY(planVal, leftMax);
+    const yAch = toY(achVal, rightMax);
+
+    const occupied: number[] = [];
+
+    // 1. Place Sale Value label
+    let saleInside = false;
+    let saleY = yBarTop - 8;
+    let saleDyFromTop = -8;
+
+    if (barH >= 28) {
+      saleInside = true;
+      const candidates = [
+        yBarTop + 16,
+        yBarTop + barH - 9,
+        yBarTop + barH / 2 + 4,
+      ].filter((cy) => cy >= yBarTop + 13 && cy <= PLOT_HEIGHT - 6);
+
+      if (candidates.length > 0) {
+        let best = candidates[0];
+        let bestScore = -1;
+        for (const c of candidates) {
+          const score = Math.min(Math.abs(c - yPlan), Math.abs(c - yAch));
+          if (score > bestScore) {
+            bestScore = score;
+            best = c;
+          }
+        }
+        saleY = best;
+        saleDyFromTop = best - yBarTop;
+      } else {
+        saleDyFromTop = 16;
+        saleY = yBarTop + 16;
+      }
+    }
+    occupied.push(saleY);
+
+    // 2. Place Plan & Achieved labels without overlapping Sale or each other
+    const pickOffset = (yDot: number): number => {
+      const offsets = [-11, 17, -24, 29, -37];
+      let bestOff = offsets[0];
+      let bestMinDist = -1;
+
+      for (const off of offsets) {
+        const cy = yDot + off;
+        if (cy < -20 || cy > PLOT_HEIGHT - 4) continue;
+        const minDist = occupied.reduce(
+          (min, oy) => Math.min(min, Math.abs(cy - oy)),
+          Infinity
+        );
+        if (minDist >= 16) {
+          occupied.push(cy);
+          return off;
+        }
+        if (minDist > bestMinDist) {
+          bestMinDist = minDist;
+          bestOff = off;
+        }
+      }
+      occupied.push(yDot + bestOff);
+      return bestOff;
+    };
+
+    // Upper dot gets first pick (usually above), lower dot adapts
+    let planDy = -11;
+    let achDy = -11;
+    if (yPlan <= yAch) {
+      planDy = pickOffset(yPlan);
+      achDy = pickOffset(yAch);
+    } else {
+      achDy = pickOffset(yAch);
+      planDy = pickOffset(yPlan);
+    }
+
+    return { saleInside, saleDyFromTop, planDy, achDy };
+  });
+}
 
 export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
   onZoneClick,
@@ -224,12 +328,35 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
     titleSuffix = r ? `${z ? getFullName(z) + " / " : ""}${r}` : "";
   }
 
-  const leftDomain: any = [0, 'auto'];
-  const rightDomain: any = [0, 100];
+  const { leftMax, rightMax } = useMemo(() => {
+    if (!dynamicRegionData.length) return { leftMax: 100, rightMax: 100 };
+    const maxL = Math.max(
+      ...dynamicRegionData.map((d) =>
+        Math.max(Number(d.planValue) || 0, Number(d.saleValue) || 0)
+      ),
+      1
+    );
+    const maxR = Math.max(
+      ...dynamicRegionData.map((d) => Number(d.achevValue) || 0),
+      100
+    );
+    return {
+      leftMax: Math.ceil(maxL * 1.18),
+      rightMax: Math.ceil(maxR * 1.18),
+    };
+  }, [dynamicRegionData]);
+
+  const labelPositions = useMemo(
+    () => computeSmartLabelPositions(dynamicRegionData, leftMax, rightMax),
+    [dynamicRegionData, leftMax, rightMax]
+  );
+
+  const leftDomain: any = [0, leftMax];
+  const rightDomain: any = [0, rightMax];
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[400px]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-start gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-2">
           {showBackButton && (
             <button
@@ -268,16 +395,47 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
             )}
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-sm font-medium">
+          <div className="flex items-center gap-1.5 text-[#84CC16]">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+              <line x1="0" y1="6" x2="18" y2="6" stroke="#84CC16" strokeWidth="2" />
+              <circle cx="9" cy="6" r="3" fill="#ffffff" stroke="#84CC16" strokeWidth="2" />
+            </svg>
+            <span>Achieved Value %</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[#F59E0B]">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+              <line x1="0" y1="6" x2="18" y2="6" stroke="#F59E0B" strokeWidth="2" />
+              <circle cx="9" cy="6" r="3" fill="#ffffff" stroke="#F59E0B" strokeWidth="2" />
+            </svg>
+            <span>Plan Value</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[#0EA5E9]">
+            <span className="inline-block w-3 h-3 rounded-[2px] bg-[#0EA5E9]" aria-hidden="true" />
+            <span>Sale Value</span>
+          </div>
+        </div>
       </div>
 
-      <div className="w-full relative" style={{ height: '380px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="w-full overflow-x-auto">
+        <div
+          className="relative"
+          style={{
+            height: `${CHART_HEIGHT}px`,
+            minWidth: dynamicRegionData.length > 0 ? `${Math.max(600, dynamicRegionData.length * 68)}px` : "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
         {isLoading ? (
           <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
         ) : dynamicRegionData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <ComposedChart
               data={dynamicRegionData}
-              margin={{ top: 35, right: 30, bottom: 40, left: 0 }}
+              margin={{ top: MARGIN_TOP, right: 30, bottom: MARGIN_BOTTOM, left: 0 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -322,11 +480,6 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 }}
                 cursor={{ fill: "transparent" }}
               />
-              <Legend
-                verticalAlign="top"
-                align="right"
-                wrapperStyle={{ paddingBottom: "20px" }}
-              />
               <Line
                 yAxisId="left"
                 type="linear"
@@ -340,14 +493,26 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               >
                 <LabelList
                   dataKey="planValue"
-                  position="top"
-                  fill="#D97706"
-                  stroke="#ffffff"
-                  strokeWidth={3}
-                  paintOrder="stroke"
-                  fontSize={11}
-                  fontWeight="bold"
-                  dy={-8}
+                  content={(props: any) => {
+                    const { x, y, value, index } = props;
+                    if (value === undefined || value === null || x === undefined || y === undefined) return null;
+                    const dy = labelPositions[index]?.planDy ?? -11;
+                    return (
+                      <text
+                        x={Number(x)}
+                        y={Number(y) + dy}
+                        fill="#D97706"
+                        stroke="#ffffff"
+                        strokeWidth={4}
+                        paintOrder="stroke"
+                        textAnchor="middle"
+                        fontSize={11}
+                        fontWeight="bold"
+                      >
+                        {value}
+                      </text>
+                    );
+                  }}
                 />
               </Line>
               <Bar
@@ -363,16 +528,22 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 <LabelList
                   dataKey="saleValue"
                   content={(props: any) => {
-                    const { x, y, width, height, value } = props;
+                    const { x, y, width, height, value, index } = props;
                     if (value === undefined || value === null) return null;
-                    const isShort = Number(height || 0) < 26;
+                    const pos = labelPositions[index];
+                    const isInside = pos ? pos.saleInside : Number(height || 0) >= 28;
+                    const yPos = pos
+                      ? Number(y) + pos.saleDyFromTop
+                      : isInside
+                      ? Number(y) + 16
+                      : Number(y) - 8;
                     return (
                       <text
                         x={Number(x) + Number(width) / 2}
-                        y={isShort ? Number(y) - 6 : Number(y) + 18}
-                        fill={isShort ? "#0284C7" : "#ffffff"}
-                        stroke={isShort ? "#ffffff" : "none"}
-                        strokeWidth={isShort ? 3 : 0}
+                        y={yPos}
+                        fill={isInside ? "#ffffff" : "#0284C7"}
+                        stroke={isInside ? "none" : "#ffffff"}
+                        strokeWidth={isInside ? 0 : 4}
                         paintOrder="stroke"
                         textAnchor="middle"
                         fontSize={11}
@@ -388,7 +559,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 yAxisId="right"
                 type="linear"
                 dataKey="achevValue"
-                name="Achiev Value %"
+                name="Achieved Value %"
                 stroke="#84CC16"
                 strokeWidth={2.5}
                 dot={{ fill: "#84CC16", stroke: "#ffffff", strokeWidth: 2, r: 4 }}
@@ -397,15 +568,26 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               >
                 <LabelList
                   dataKey="achevValue"
-                  position="top"
-                  fill="#15803D"
-                  stroke="#ffffff"
-                  strokeWidth={3}
-                  paintOrder="stroke"
-                  fontSize={11}
-                  fontWeight="bold"
-                  dy={-14}
-                  formatter={(val: any) => (val !== undefined && val !== null ? `${val}%` : '')}
+                  content={(props: any) => {
+                    const { x, y, value, index } = props;
+                    if (value === undefined || value === null || x === undefined || y === undefined) return null;
+                    const dy = labelPositions[index]?.achDy ?? -11;
+                    return (
+                      <text
+                        x={Number(x)}
+                        y={Number(y) + dy}
+                        fill="#15803D"
+                        stroke="#ffffff"
+                        strokeWidth={4}
+                        paintOrder="stroke"
+                        textAnchor="middle"
+                        fontSize={11}
+                        fontWeight="bold"
+                      >
+                        {`${value}%`}
+                      </text>
+                    );
+                  }}
                 />
               </Line>
             </ComposedChart>
@@ -413,6 +595,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
         ) : (
           <span className="text-slate-400 font-medium text-sm">No sales revenue data available.</span>
         )}
+        </div>
       </div>
     </div>
   );
