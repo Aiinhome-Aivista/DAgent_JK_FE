@@ -471,8 +471,8 @@ const SummaryCard = ({ isWorkspacesLoading }: { isWorkspacesLoading?: boolean })
     <div className="bg-white px-5 py-2.5 rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 shadow-sm flex flex-col gap-2 relative overflow-hidden transition-all duration-300 hover:shadow-md">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 w-full min-w-0">
-          <div className="flex items-center justify-between gap-3 w-full min-w-0">
-            <h3 className="font-bold text-slate-800 text-base leading-snug truncate">
+          <div className="flex items-start justify-between gap-3 w-full min-w-0">
+            <h3 className="font-bold text-slate-800 text-base leading-snug">
               {title}
             </h3>
             {formattedDateTime && (
