@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 
 export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | null; region?: string | null }) => {
   const [data, setData] = useState<any[]>([]);
+  const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [metricMode, setMetricMode] = useState<"value" | "qty">("value");
@@ -38,6 +39,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
         const json = await response.json();
 
         if (json.status === "success" && json.data) {
+          if (json.fy_label) setFyLabel(json.fy_label);
           const formattedData = json.data
             .filter((item: any) => {
               const rawTitle = String(item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "").trim();
@@ -81,8 +83,8 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
           <h3 className="text-slate-800 font-bold text-lg text-left">
             Category Sales
           </h3>
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-            {selectedYear}
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 whitespace-nowrap">
+            {fyLabel || selectedYear}
           </span>
         </div>
 

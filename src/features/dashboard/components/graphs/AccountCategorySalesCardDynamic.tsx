@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 
 export const AccountCategorySalesCardDynamic = ({ zone, region }: { zone?: string | null; region?: string | null }) => {
   const [data, setData] = useState<any[]>([]);
+  const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const sessionId = useSessionId();
 
@@ -25,6 +26,7 @@ export const AccountCategorySalesCardDynamic = ({ zone, region }: { zone?: strin
         const json = await response.json();
 
         if (json.status === "success" && json.data) {
+          if (json.fy_label) setFyLabel(json.fy_label);
           const mappedData = json.data
             .filter((item: any) => {
               const rawTitle = String(item.title || item.TITLE || item.label || item.category || "").trim();
@@ -56,9 +58,11 @@ export const AccountCategorySalesCardDynamic = ({ zone, region }: { zone?: strin
         <h3 className="text-slate-800 font-bold text-lg text-left">
           Actual Sales by Account Category (Cr)
         </h3>
-        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">
-          2026
-        </span>
+        {fyLabel && (
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/60 whitespace-nowrap">
+            {fyLabel}
+          </span>
+        )}
       </div>
 
 
