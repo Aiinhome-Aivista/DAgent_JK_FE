@@ -449,7 +449,20 @@ const SummaryCard = ({ isWorkspacesLoading }: { isWorkspacesLoading?: boolean })
   if (!parsedData) return null;
 
   const { title, sections, sectionTitles, badge, timeBadge, createdAt } = parsedData;
-  const relativeTime = getRelativeTimeString(createdAt || localStorage.getItem("default_workspace_analysis_time"));
+  const rawTimestamp = createdAt || localStorage.getItem("default_workspace_analysis_time");
+  const formattedDateTime = (() => {
+    if (!rawTimestamp) return "";
+    const d = new Date(rawTimestamp);
+    if (isNaN(d.getTime())) return String(rawTimestamp);
+    return d.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  })();
   const execSummary = sections["Executive Summary"] || [];
   const keyInsights = sections["Key Insights"] || [];
   const recommendations = sections["Actionable Recommendations"] || [];
@@ -465,12 +478,12 @@ const SummaryCard = ({ isWorkspacesLoading }: { isWorkspacesLoading?: boolean })
             <h3 className="font-bold text-slate-800 text-base leading-snug">
               {title}
             </h3>
-            {relativeTime && (
+            {formattedDateTime && (
               <span
                 className="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full cursor-default select-none ml-1.5"
-                title={createdAt ? `Last Updated / Synced: ${new Date(createdAt).toLocaleString()}` : "Last Updated / Synced"}
+                title={rawTimestamp ? `Last Updated / Synced: ${new Date(rawTimestamp).toLocaleString()}` : "Last Updated / Synced"}
               >
-                {relativeTime}
+                {formattedDateTime}
               </span>
             )}
           </div>
