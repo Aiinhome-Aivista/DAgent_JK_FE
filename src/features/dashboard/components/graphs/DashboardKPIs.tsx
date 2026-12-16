@@ -550,10 +550,7 @@ export const DashboardKPIs = () => {
             Key Metrics
           </h3>
           {lastSyncedTime && (
-            <span
-              className="text-[9px] font-semibold text-slate-900 mt-0.5"
-              title={`Last Synced: ${lastSyncedTime}`}
-            >
+            <span className="text-[8px] font-semibold text-slate-900 mt-0.5 whitespace-nowrap">
               Last Synced: {formatSyncTime(lastSyncedTime)}
             </span>
           )}
