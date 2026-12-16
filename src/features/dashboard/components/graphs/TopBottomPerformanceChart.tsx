@@ -12,6 +12,13 @@ import {
   Cell,
 } from "recharts";
 import { COLORS } from "./mockData";
+
+const BAR_COLORS = [
+  ...COLORS,
+  "#0ea5e9",
+  "#ec4899",
+  "#14b8a6",
+].slice(0, 10);
 import { useSessionId, queuedFetch } from "./dashboardHooks";
 import { defaultConfig, API_ENDPOINTS } from "@/src/services/api.config";
 
@@ -318,7 +325,7 @@ export const TopBottomPerformanceChart = () => {
                   {chartData.map((_, index) => (
                     <Cell
                       key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
+                      fill={BAR_COLORS[index % BAR_COLORS.length]}
                     />
                   ))}
                 </Bar>
