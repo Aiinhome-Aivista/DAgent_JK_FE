@@ -208,8 +208,12 @@ export const TopBottomPerformanceChart = () => {
     const config = getUnitConfig(validItems);
     const chartData = validItems.map((item, idx) => ({
       name: item.name,
-      value: Number((Number(item.sales_value || 0) / config.divisor).toFixed(4)),
+      value:
+        metricMode === "qty"
+          ? Number(item.tyre_quantity || 0)
+          : Number((Number(item.sales_value || 0) / config.divisor).toFixed(4)),
       sales_value: Number(item.sales_value || 0),
+      tyre_quantity: Number(item.tyre_quantity || 0),
       rank: item.rank ?? idx + 1,
     }));
 
