@@ -74,19 +74,19 @@ export const DashboardKPIs = () => {
     return list.length > 0
       ? list
       : [
-          { num: 1, name: "Jan" },
-          { num: 2, name: "Feb" },
-          { num: 3, name: "Mar" },
-          { num: 4, name: "Apr" },
-          { num: 5, name: "May" },
-          { num: 6, name: "Jun" },
-          { num: 7, name: "Jul" },
-          { num: 8, name: "Aug" },
-          { num: 9, name: "Sep" },
-          { num: 10, name: "Oct" },
-          { num: 11, name: "Nov" },
-          { num: 12, name: "Dec" },
-        ];
+        { num: 1, name: "Jan" },
+        { num: 2, name: "Feb" },
+        { num: 3, name: "Mar" },
+        { num: 4, name: "Apr" },
+        { num: 5, name: "May" },
+        { num: 6, name: "Jun" },
+        { num: 7, name: "Jul" },
+        { num: 8, name: "Aug" },
+        { num: 9, name: "Sep" },
+        { num: 10, name: "Oct" },
+        { num: 11, name: "Nov" },
+        { num: 12, name: "Dec" },
+      ];
   }, [availableMonths]);
 
   // Filter & Calendar States
@@ -245,13 +245,13 @@ export const DashboardKPIs = () => {
           const sortedMetrics = sortedKeys
             .map((k) => data.data[k])
             .filter(Boolean) as Array<{
-            label?: string;
-            name?: string;
-            value?: string;
-            revenue?: string;
-            change?: string;
-            subtext?: string;
-          }>;
+              label?: string;
+              name?: string;
+              value?: string;
+              revenue?: string;
+              change?: string;
+              subtext?: string;
+            }>;
 
           setMetrics(
             sortedMetrics.map((m, i) => ({
@@ -332,10 +332,10 @@ export const DashboardKPIs = () => {
           const sortedMetrics = sortedKeys
             .map((k) => data.data[k])
             .filter(Boolean) as Array<{
-            label?: string;
-            value?: string;
-            subtext?: string;
-          }>;
+              label?: string;
+              value?: string;
+              subtext?: string;
+            }>;
 
           setMetrics(
             sortedMetrics.map((m, i) => ({
@@ -552,9 +552,9 @@ export const DashboardKPIs = () => {
           {lastSyncedTime && (
             <span
               className="text-[9px] font-semibold text-slate-900 mt-0.5"
-              title={`Synced: ${lastSyncedTime}`}
+              title={`Last Synced: ${lastSyncedTime}`}
             >
-              Synced: {formatSyncTime(lastSyncedTime)}
+              Last Synced: {formatSyncTime(lastSyncedTime)}
             </span>
           )}
         </div>
@@ -572,17 +572,15 @@ export const DashboardKPIs = () => {
           <button
             onClick={handleRefresh}
             disabled={isLoading}
-            className={`p-1.5 rounded-lg border transition-all duration-200 cursor-pointer flex items-center justify-center ${
-              isLoading
+            className={`p-1.5 rounded-lg border transition-all duration-200 cursor-pointer flex items-center justify-center ${isLoading
                 ? "bg-indigo-600 border-indigo-600 text-white shadow-sm ring-2 ring-indigo-200"
                 : "bg-white border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 shadow-xs active:scale-95"
-            }`}
+              }`}
             title="Refresh Metrics"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${
-                isLoading ? "animate-spin text-white" : ""
-              }`}
+              className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-white" : ""
+                }`}
             />
           </button>
         </div>
@@ -593,17 +591,15 @@ export const DashboardKPIs = () => {
         <button
           type="button"
           onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-            isFilterActive
+          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${isFilterActive
               ? "bg-indigo-50/90 border-indigo-300 text-indigo-700 shadow-xs"
               : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 shadow-2xs"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-1.5 truncate">
             <Calendar
-              className={`w-3.5 h-3.5 shrink-0 ${
-                isFilterActive ? "text-indigo-600" : "text-slate-400"
-              }`}
+              className={`w-3.5 h-3.5 shrink-0 ${isFilterActive ? "text-indigo-600" : "text-slate-400"
+                }`}
             />
             <span className="truncate text-[11px] font-medium">
               {activeFilterLabel || "Filter by Date / Period"}
@@ -623,9 +619,8 @@ export const DashboardKPIs = () => {
               </span>
             )}
             <ChevronDown
-              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                isCalendarOpen ? "rotate-180" : ""
-              }`}
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isCalendarOpen ? "rotate-180" : ""
+                }`}
             />
           </div>
         </button>
@@ -638,22 +633,20 @@ export const DashboardKPIs = () => {
               <button
                 type="button"
                 onClick={() => setFilterMode("month")}
-                className={`flex-1 py-1 rounded-md text-center transition-all ${
-                  filterMode === "month"
+                className={`flex-1 py-1 rounded-md text-center transition-all ${filterMode === "month"
                     ? "bg-white text-indigo-600 shadow-xs"
                     : "hover:text-slate-900"
-                }`}
+                  }`}
               >
                 Month / Year
               </button>
               <button
                 type="button"
                 onClick={() => setFilterMode("range")}
-                className={`flex-1 py-1 rounded-md text-center transition-all ${
-                  filterMode === "range"
+                className={`flex-1 py-1 rounded-md text-center transition-all ${filterMode === "range"
                     ? "bg-white text-indigo-600 shadow-xs"
                     : "hover:text-slate-900"
-                }`}
+                  }`}
               >
                 Date Range
               </button>
@@ -672,11 +665,10 @@ export const DashboardKPIs = () => {
                         key={yr}
                         type="button"
                         onClick={() => setSelectedYear(yr)}
-                        className={`py-1 text-xs font-semibold rounded-md border text-center transition-all ${
-                          selectedYear === yr
+                        className={`py-1 text-xs font-semibold rounded-md border text-center transition-all ${selectedYear === yr
                             ? "bg-indigo-600 border-indigo-600 text-white shadow-xs"
                             : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                        }`}
+                          }`}
                       >
                         {yr}
                       </button>
@@ -700,11 +692,10 @@ export const DashboardKPIs = () => {
                             key={q.name}
                             type="button"
                             onClick={() => handleSelectQuarter(q.months, q.name)}
-                            className={`py-1 text-[10px] font-semibold rounded-md border text-center transition-all cursor-pointer ${
-                              isQActive
+                            className={`py-1 text-[10px] font-semibold rounded-md border text-center transition-all cursor-pointer ${isQActive
                                 ? "bg-indigo-600 border-indigo-600 text-white shadow-xs"
                                 : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                            }`}
+                              }`}
                           >
                             {q.name}
                           </button>
@@ -739,11 +730,10 @@ export const DashboardKPIs = () => {
                           key={m.num}
                           type="button"
                           onClick={() => toggleMonth(m.num)}
-                          className={`py-1 text-[10px] font-medium rounded-md border text-center transition-all cursor-pointer ${
-                            isSelected
+                          className={`py-1 text-[10px] font-medium rounded-md border text-center transition-all cursor-pointer ${isSelected
                               ? "bg-indigo-600 border-indigo-600 text-white shadow-xs font-semibold"
                               : "bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50/50"
-                          }`}
+                            }`}
                         >
                           {m.name}
                         </button>
@@ -761,8 +751,8 @@ export const DashboardKPIs = () => {
                   {selectedMonths.length === 0
                     ? `Apply Entire Year ${selectedYear}`
                     : selectedMonths.length === 1
-                    ? `Apply ${dynamicMonths.find((m) => m.num === selectedMonths[0])?.name || ""} ${selectedYear}`
-                    : `Apply Filter (${selectedMonths.length} Months)`}
+                      ? `Apply ${dynamicMonths.find((m) => m.num === selectedMonths[0])?.name || ""} ${selectedYear}`
+                      : `Apply Filter (${selectedMonths.length} Months)`}
                 </button>
               </div>
             ) : (
@@ -782,11 +772,10 @@ export const DashboardKPIs = () => {
                         if (m) setPickerMonth(parseInt(m, 10));
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition-all cursor-pointer ${
-                      activePicker === "start"
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition-all cursor-pointer ${activePicker === "start"
                         ? "border-indigo-500 ring-1 ring-indigo-200 bg-white"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     <span className={startDate ? "text-slate-800 font-semibold" : "text-slate-400 font-normal"}>
                       {startDate || "YYYY-MM-DD"}
@@ -810,11 +799,10 @@ export const DashboardKPIs = () => {
                         if (m) setPickerMonth(parseInt(m, 10));
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition-all cursor-pointer ${
-                      activePicker === "end"
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition-all cursor-pointer ${activePicker === "end"
                         ? "border-indigo-500 ring-1 ring-indigo-200 bg-white"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     <span className={endDate ? "text-slate-800 font-semibold" : "text-slate-400 font-normal"}>
                       {endDate || "YYYY-MM-DD"}
@@ -935,13 +923,12 @@ export const DashboardKPIs = () => {
                                   key={day}
                                   type="button"
                                   onClick={() => handlePickerDaySelect(day)}
-                                  className={`h-6 text-[10px] font-medium rounded transition-all cursor-pointer flex items-center justify-center ${
-                                    isStart || isEnd
+                                  className={`h-6 text-[10px] font-medium rounded transition-all cursor-pointer flex items-center justify-center ${isStart || isEnd
                                       ? "bg-indigo-600 text-white font-bold shadow-xs scale-105 z-10"
                                       : isInRange
-                                      ? "bg-indigo-100 text-indigo-800 rounded-none font-semibold"
-                                      : "text-slate-700 hover:bg-slate-200/60"
-                                  }`}
+                                        ? "bg-indigo-100 text-indigo-800 rounded-none font-semibold"
+                                        : "text-slate-700 hover:bg-slate-200/60"
+                                    }`}
                                 >
                                   {day}
                                 </button>
@@ -959,11 +946,10 @@ export const DashboardKPIs = () => {
                     type="button"
                     disabled={!startDate || !endDate}
                     onClick={handleApplyDateRangeFilter}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md shadow-xs transition-colors text-center cursor-pointer ${
-                      startDate && endDate
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md shadow-xs transition-colors text-center cursor-pointer ${startDate && endDate
                         ? "bg-indigo-600 hover:bg-indigo-700 text-white"
                         : "bg-slate-100 text-slate-400 cursor-not-allowed"
-                    }`}
+                      }`}
                   >
                     Apply Range
                   </button>
@@ -999,76 +985,76 @@ export const DashboardKPIs = () => {
               key={index}
               className="bg-white p-[14px] rounded-xl border border-slate-200 shadow-xs flex flex-col justify-center gap-1.5 shrink-0 hover:border-indigo-200 hover:shadow-sm transition-all duration-150"
             >
-                <p
-                  className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5 truncate"
-                  title={metric.label}
-                >
-                  {metric.label}
-                </p>
-                <div className="min-w-0">
-                  <h3 className="text-[1.15rem] font-black text-slate-800 leading-tight my-0.5 uppercase truncate">
-                    {(() => {
-                      let formattedVal: React.ReactNode = "";
-                      const nonCurrencyMetrics = [
-                        "Billing Scope",
-                        "Dealer Spread",
-                        "Attrition",
-                        "New Dealer",
-                        "Rotation",
-                        "Region Position",
-                        "Zone Position",
-                        "Territory Position",
-                        "Leading Region",
-                      ];
+              <p
+                className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5 truncate"
+                title={metric.label}
+              >
+                {metric.label}
+              </p>
+              <div className="min-w-0">
+                <h3 className="text-[1.15rem] font-black text-slate-800 leading-tight my-0.5 uppercase truncate">
+                  {(() => {
+                    let formattedVal: React.ReactNode = "";
+                    const nonCurrencyMetrics = [
+                      "Billing Scope",
+                      "Dealer Spread",
+                      "Attrition",
+                      "New Dealer",
+                      "Rotation",
+                      "Region Position",
+                      "Zone Position",
+                      "Territory Position",
+                      "Leading Region",
+                    ];
 
-                      if (
-                        typeof metric.value === "string" &&
-                        /^\s*[\d,.]+/.test(metric.value) &&
-                        !metric.value.includes("₹") &&
-                        !metric.value.includes("%") &&
-                        !nonCurrencyMetrics.includes(metric.label)
-                      ) {
-                        formattedVal = `₹${metric.value.replace(/\$/g, "").trim()}`;
-                      } else if (typeof metric.value === "string") {
-                        formattedVal = metric.value.replace(/\$/g, "₹");
-                      } else if (typeof metric.value === "number") {
-                        formattedVal = nonCurrencyMetrics.includes(metric.label)
-                          ? String(metric.value)
-                          : `₹${metric.value}`;
-                      } else {
-                        return metric.value as React.ReactNode;
-                      }
+                    if (
+                      typeof metric.value === "string" &&
+                      /^\s*[\d,.]+/.test(metric.value) &&
+                      !metric.value.includes("₹") &&
+                      !metric.value.includes("%") &&
+                      !nonCurrencyMetrics.includes(metric.label)
+                    ) {
+                      formattedVal = `₹${metric.value.replace(/\$/g, "").trim()}`;
+                    } else if (typeof metric.value === "string") {
+                      formattedVal = metric.value.replace(/\$/g, "₹");
+                    } else if (typeof metric.value === "number") {
+                      formattedVal = nonCurrencyMetrics.includes(metric.label)
+                        ? String(metric.value)
+                        : `₹${metric.value}`;
+                    } else {
+                      return metric.value as React.ReactNode;
+                    }
 
-                      if (typeof formattedVal === "string") {
-                        const parts = formattedVal.split(/\b(CR|Cr|cr)\b/i);
-                        return parts.map((part, pIdx) => {
-                          if (/^(CR|Cr|cr)$/i.test(part)) {
-                            return (
-                              <span key={pIdx}>
-                                C<span className="lowercase">r</span>
-                              </span>
-                            );
-                          }
+                    if (typeof formattedVal === "string") {
+                      const parts = formattedVal.split(/\b(CR|Cr|cr)\b/i);
+                      return parts.map((part, pIdx) => {
+                        if (/^(CR|Cr|cr)$/i.test(part)) {
                           return (
-                            <React.Fragment key={pIdx}>{part}</React.Fragment>
+                            <span key={pIdx}>
+                              C<span className="lowercase">r</span>
+                            </span>
                           );
-                        });
-                      }
-                      return formattedVal;
-                    })()}
-                  </h3>
-                  <p
-                    className="text-[9px] text-slate-400 mt-0.5 truncate"
-                    title={metric.subtext}
-                  >
-                    {metric.subtext}
-                  </p>
-                </div>
+                        }
+                        return (
+                          <React.Fragment key={pIdx}>{part}</React.Fragment>
+                        );
+                      });
+                    }
+                    return formattedVal;
+                  })()}
+                </h3>
+                <p
+                  className="text-[9px] text-slate-400 mt-0.5 truncate"
+                  title={metric.subtext}
+                >
+                  {metric.subtext}
+                </p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 

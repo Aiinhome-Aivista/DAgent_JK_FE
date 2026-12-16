@@ -474,13 +474,13 @@ const SummaryCard = ({ isWorkspacesLoading }: { isWorkspacesLoading?: boolean })
           <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h3 className="font-bold text-slate-800 text-base leading-snug">
+          <div className="flex items-center justify-between gap-2.5 w-full min-w-0">
+            <h3 className="font-bold text-slate-800 text-sm leading-snug truncate">
               {title}
             </h3>
             {formattedDateTime && (
               <span
-                className="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full cursor-default select-none ml-1.5"
+                className="inline-flex items-center shrink-0 whitespace-nowrap text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full cursor-default select-none"
                 title={rawTimestamp ? `Last Synced: ${new Date(rawTimestamp).toLocaleString()}` : "Last Synced"}
               >
                 Last Synced: {formattedDateTime}
