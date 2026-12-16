@@ -33,7 +33,8 @@ interface SmartLabelPos {
 const CHART_HEIGHT = 380;
 const MARGIN_TOP = 35;
 const MARGIN_BOTTOM = 40;
-const PLOT_HEIGHT = CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM; // 305px
+// Approximate plot height accounting for angled X-axis ticks (~40px)
+const EST_PLOT_HEIGHT = CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM - 40; // ~265px
 
 function computeSmartLabelPositions(
   data: any[],
@@ -41,7 +42,7 @@ function computeSmartLabelPositions(
   rightMax: number
 ): SmartLabelPos[] {
   const toY = (val: number, max: number) =>
-    PLOT_HEIGHT * (1 - Math.max(0, Math.min(val, max)) / (max || 1));
+    EST_PLOT_HEIGHT * (1 - Math.max(0, Math.min(val, max)) / (max || 1));
 
   return data.map((d) => {
     const saleVal = Number(d.saleValue) || 0;
@@ -49,45 +50,17 @@ function computeSmartLabelPositions(
     const achVal = Number(d.achevValue) || 0;
 
     const yBarTop = toY(saleVal, leftMax);
-    const barH = PLOT_HEIGHT - yBarTop;
+    const estBarH = EST_PLOT_HEIGHT - yBarTop;
     const yPlan = toY(planVal, leftMax);
     const yAch = toY(achVal, rightMax);
 
     const occupied: number[] = [];
 
-    // 1. Place Sale Value label
-    let saleInside = false;
-    let saleY = yBarTop - 8;
-    let saleDyFromTop = -8;
-
-    if (barH >= 28) {
-      saleInside = true;
-      const candidates = [
-        yBarTop + 16,
-        yBarTop + barH - 9,
-        yBarTop + barH / 2 + 4,
-      ].filter((cy) => cy >= yBarTop + 13 && cy <= PLOT_HEIGHT - 6);
-
-      if (candidates.length > 0) {
-        let best = candidates[0];
-        let bestScore = -1;
-        for (const c of candidates) {
-          const score = Math.min(Math.abs(c - yPlan), Math.abs(c - yAch));
-          if (score > bestScore) {
-            bestScore = score;
-            best = c;
-          }
-        }
-        saleY = best;
-        saleDyFromTop = best - yBarTop;
-      } else {
-        saleDyFromTop = 16;
-        saleY = yBarTop + 16;
-      }
+    // If bar is short, Sale label sits above the bar (around yBarTop - 8)
+    if (estBarH < 28) {
+      occupied.push(yBarTop - 8);
     }
-    occupied.push(saleY);
 
-    // 2. Place Plan & Achieved labels without overlapping Sale or each other
     const pickOffset = (yDot: number): number => {
       const offsets = [-11, 17, -24, 29, -37];
       let bestOff = offsets[0];
@@ -95,12 +68,12 @@ function computeSmartLabelPositions(
 
       for (const off of offsets) {
         const cy = yDot + off;
-        if (cy < -20 || cy > PLOT_HEIGHT - 4) continue;
+        if (cy < -20 || cy > EST_PLOT_HEIGHT - 4) continue;
         const minDist = occupied.reduce(
           (min, oy) => Math.min(min, Math.abs(cy - oy)),
           Infinity
         );
-        if (minDist >= 16) {
+        if (minDist >= 18) {
           occupied.push(cy);
           return off;
         }
@@ -113,7 +86,6 @@ function computeSmartLabelPositions(
       return bestOff;
     };
 
-    // Upper dot gets first pick (usually above), lower dot adapts
     let planDy = -11;
     let achDy = -11;
     if (yPlan <= yAch) {
@@ -124,7 +96,7 @@ function computeSmartLabelPositions(
       planDy = pickOffset(yPlan);
     }
 
-    return { saleInside, saleDyFromTop, planDy, achDy };
+    return { saleInside: estBarH >= 28, saleDyFromTop: 0, planDy, achDy };
   });
 }
 
@@ -472,13 +444,15 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                 domain={rightDomain}
               />
               <Tooltip
+                wrapperStyle={{ pointerEvents: "none", zIndex: 50 }}
+                isAnimationActive={false}
                 contentStyle={{
                   backgroundColor: "#fff",
                   borderRadius: "8px",
                   border: "1px solid #e2e8f0",
                   boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                 }}
-                cursor={{ fill: "transparent" }}
+                cursor={{ fill: "rgba(14, 165, 233, 0.06)" }}
               />
               <Line
                 yAxisId="left"
@@ -508,6 +482,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                         textAnchor="middle"
                         fontSize={11}
                         fontWeight="bold"
+                        style={{ pointerEvents: "none" }}
                       >
                         {value}
                       </text>
@@ -529,14 +504,41 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                   dataKey="saleValue"
                   content={(props: any) => {
                     const { x, y, width, height, value, index } = props;
-                    if (value === undefined || value === null) return null;
-                    const pos = labelPositions[index];
-                    const isInside = pos ? pos.saleInside : Number(height || 0) >= 28;
-                    const yPos = pos
-                      ? Number(y) + pos.saleDyFromTop
-                      : isInside
-                      ? Number(y) + 16
-                      : Number(y) - 8;
+                    if (value === undefined || value === null || x === undefined || y === undefined) return null;
+                    const h = Number(height || 0);
+                    const yTop = Number(y);
+                    const isInside = h >= 28;
+
+                    let yPos = yTop - 8;
+                    if (isInside) {
+                      if (h < 46) {
+                        yPos = yTop + h / 2 + 4;
+                      } else {
+                        // Compute real pixel Y of Plan & Achieved dots to pick the clearest spot inside the bar
+                        const row = dynamicRegionData[index];
+                        const saleVal = Number(value) || 0;
+                        const planVal = Number(row?.planValue) || 0;
+                        const achVal = Number(row?.achevValue) || 0;
+                        const yBottom = yTop + h;
+                        const pxPerUnitL = saleVal > 0 ? h / saleVal : 0;
+                        const yPlanReal = pxPerUnitL > 0 ? yBottom - planVal * pxPerUnitL : -999;
+                        const estPlotH = pxPerUnitL > 0 ? leftMax * pxPerUnitL : h;
+                        const yAchReal = yBottom - (achVal / (rightMax || 1)) * estPlotH;
+
+                        const candidates = [yTop + h / 2 + 4, yTop + 17, yBottom - 10];
+                        let best = candidates[0];
+                        let bestDist = -1;
+                        for (const c of candidates) {
+                          const d = Math.min(Math.abs(c - yPlanReal), Math.abs(c - yAchReal));
+                          if (d > bestDist) {
+                            bestDist = d;
+                            best = c;
+                          }
+                        }
+                        yPos = best;
+                      }
+                    }
+
                     return (
                       <text
                         x={Number(x) + Number(width) / 2}
@@ -548,6 +550,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                         textAnchor="middle"
                         fontSize={11}
                         fontWeight="bold"
+                        style={{ pointerEvents: "none" }}
                       >
                         {value}
                       </text>
@@ -583,6 +586,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
                         textAnchor="middle"
                         fontSize={11}
                         fontWeight="bold"
+                        style={{ pointerEvents: "none" }}
                       >
                         {`${value}%`}
                       </text>
