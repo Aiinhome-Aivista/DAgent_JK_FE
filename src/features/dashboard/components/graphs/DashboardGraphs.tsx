@@ -165,7 +165,14 @@ const parseSessionData = (session: any) => {
     }
 
     if (title) {
-      title = title.replace(/^\*\*|\*\*$/g, "").trim();
+      const _now = new Date();
+      const _fyStart = _now.getMonth() >= 3 ? _now.getFullYear() : _now.getFullYear() - 1;
+      const _fyMonth = _now.toLocaleString("en-US", { month: "short" });
+      const _fyLabel = `FY ${_fyStart}-${String(_fyStart + 1).slice(-2)} – Till ${_fyMonth}`;
+      title = title
+        .replace(/^\*\*|\*\*$/g, "")
+        .replace(/\(Current Year:[^)]*\)/gi, `(${_fyLabel})`)
+        .trim();
     } else {
       title = "Regional Tyre and Tube Sales Performance Analysis";
     }

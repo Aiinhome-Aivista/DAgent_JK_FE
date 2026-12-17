@@ -18,7 +18,7 @@ export const ZonePieChartDynamic = ({ zone }: { zone?: string | null }) => {
 
   const [zoneConstructionType, setZoneConstructionType] = useState("ALL");
   const [zoneTyreType, setZoneTyreType] = useState("ALL");
-  const [zoneYear, setZoneYear] = useState("ALL");
+  const [zoneYear, setZoneYear] = useState("2026");
   const [zoneMonth, setZoneMonth] = useState("ALL");
   const [zoneData, setZoneData] = useState<any[]>([]);
   const [isZoneLoading, setIsZoneLoading] = useState(true);

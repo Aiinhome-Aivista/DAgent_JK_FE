@@ -62,7 +62,7 @@ export const TyreSalesChartDynamic = ({
     "Top 10 Categories by Sales",
   );
 
-  const [tyreYear, setTyreYear] = useState("ALL");
+  const [tyreYear, setTyreYear] = useState("2026");
   const [tyreCustomerCategory, setTyreCustomerCategory] = useState("ALL");
   const [tyreZone, setTyreZone] = useState(() => {
     if (isUserZoneRestricted && restrictedZone && restrictedZone.toUpperCase() !== "ALL") {
