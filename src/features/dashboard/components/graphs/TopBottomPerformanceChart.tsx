@@ -223,6 +223,10 @@ export const TopBottomPerformanceChart = () => {
       tyre_quantity: Number(item.tyre_quantity || 0),
       rank: item.rank ?? idx + 1,
     }));
+    if (metricMode === "qty") {
+      const isWorstPanel = title.toLowerCase().includes("worst");
+      chartData.sort((a, b) => (isWorstPanel ? a.value - b.value : b.value - a.value));
+    }
 
     const maxCharsLimit = isCompact ? 12 : 18;
     const longestNameLen = chartData.reduce(
