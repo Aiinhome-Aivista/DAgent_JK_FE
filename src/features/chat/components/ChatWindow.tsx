@@ -229,16 +229,6 @@ export const ChatWindow = ({
     <Card className={`flex flex-col shadow-2xl shadow-black/20 border-[var(--border)] overflow-hidden bg-[var(--surface)]/30 backdrop-blur-xl transition-all duration-300 ${isCollapsed ? 'mt-auto' : 'h-full flex-1'}`}>
       <CardHeader className="flex flex-row items-center justify-between py-1.5 px-3 bg-[var(--surface)]/80 backdrop-blur-md border-b border-[var(--border)] relative z-30 shadow-xs">
         <div className="flex items-center gap-3">
-          {mode === "chat" && canGoBackInsights && (
-            <button
-              type="button"
-              onClick={handleInsightsBack}
-              title="Back to previous Critical Insights"
-              className="w-6 h-6 rounded-[10px] bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center text-slate-800 border border-slate-200 shadow-inner cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-            </button>
-          )}
           <button
             onClick={() => {
               const newState = !isCollapsed;
@@ -263,6 +253,17 @@ export const ChatWindow = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {mode === "chat" && canGoBackInsights && (
+            <button
+              type="button"
+              onClick={handleInsightsBack}
+              title="Back to previous Critical Insights"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              Back
+            </button>
+          )}
           {mode === "chat" && canResetInsights && (
             <button
               type="button"
