@@ -11,7 +11,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
   const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [metricMode, setMetricMode] = useState<"value" | "qty">("value");
+  const [metricMode, setMetricMode] = useState<"value" | "qty" | "achv">("value");
   const sessionId = useSessionId();
   const { availableYears } = useAvailableYears();
 
@@ -50,15 +50,14 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               const numVal = parseFloat(String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(/[^0-9.]/g, '')) || 0;
               const numQty = Number(item.total_tyre_quantity ?? item.tyre_quantity ?? 0) || 0;
               const valAch = Number(item.val_ach_pct ?? 0) || 0;
-              const qtyAch = Number(item.qty_ach_pct ?? 0) || 0;
               return {
                 title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
                 value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
                 qty: `${numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 })} ${item.qty_unit || "Nos"}`,
-                valAch: valAch > 0 ? `${valAch.toFixed(1)}%` : null,
-                qtyAch: qtyAch > 0 ? `${qtyAch.toFixed(1)}%` : null,
+                achv: `${valAch.toFixed(1)}%`,
                 rawVal: numVal,
                 rawQty: numQty,
+                rawAchv: valAch,
               };
             });
           setData(formattedData);
@@ -115,6 +114,17 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               }`}
             >
               Qty
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetricMode("achv")}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                metricMode === "achv"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-800"
+              }`}
+            >
+              Achv %
             </button>
           </div>
 
@@ -174,16 +184,11 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
                   className={`bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all ${colSpanClass}`}
                 >
                   <span className="text-indigo-950 font-bold text-lg">
-                    {metricMode === "qty" ? item.qty : item.value}
+                    {metricMode === "qty" ? item.qty : metricMode === "achv" ? item.achv : item.value}
                   </span>
                   <span className="text-slate-600 text-xs font-semibold text-center uppercase tracking-wider">
                     {item.title}
                   </span>
-                  {(metricMode === "qty" ? item.qtyAch : item.valAch) && (
-                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                      Ach: {metricMode === "qty" ? item.qtyAch : item.valAch}
-                    </span>
-                  )}
                 </div>
               );
             })}
