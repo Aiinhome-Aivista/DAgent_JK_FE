@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import {
   BarChart,
@@ -19,7 +19,7 @@ const BAR_COLORS = [
   "#ec4899",
   "#14b8a6",
 ].slice(0, 10);
-import { useSessionId, queuedFetch } from "./dashboardHooks";
+import { useSessionId, queuedFetch, useAvailableYears } from "./dashboardHooks";
 import { defaultConfig, API_ENDPOINTS } from "@/src/services/api.config";
 
 const DIMENSION_OPTIONS = [
@@ -28,14 +28,6 @@ const DIMENSION_OPTIONS = [
   { label: "Territories", value: "Territories" },
   { label: "Regions", value: "Regions" },
   { label: "Materials", value: "Materials" },
-];
-
-const DAYS_OPTIONS = [
-  { label: "2 Days", value: "2" },
-  { label: "3 Days", value: "3" },
-  { label: "4 Days", value: "4" },
-  { label: "5 Days", value: "5" },
-  { label: "6 Days", value: "6" },
 ];
 
 const Y_AXIS_LABEL_MAP: Record<string, string> = {
@@ -140,9 +132,56 @@ const getUnitConfig = (items: any[]) => {
 
 export const TopBottomPerformanceChart = () => {
   const sessionId = useSessionId();
+  const { availableYears, availableMonths, availableQuarters } = useAvailableYears();
+
+  const periodOptions = useMemo(() => {
+    const now = new Date();
+    const calYear = now.getFullYear();
+    const curMonthNum = now.getMonth() + 1;
+
+    const monthNameMap = new Map<number, string>();
+    (availableMonths || []).forEach((m: any) => {
+      const val = Number(m?.value);
+      if (!isNaN(val) && m?.label) {
+        monthNameMap.set(val, String(m.label).trim());
+      }
+    });
+
+    const fallbackAbbrs = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const curMonthUpper = (monthNameMap.get(curMonthNum) || fallbackAbbrs[curMonthNum - 1]).toUpperCase();
+    const currentMonthLabel = `${curMonthUpper} ${calYear}`;
+
+    const toTitleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    const matchedQ = (availableQuarters || []).find(
+      (q: any) => Array.isArray(q?.months) && q.months.map(Number).includes(curMonthNum)
+    );
+    const qMonths: number[] = matchedQ?.months
+      ? matchedQ.months.map(Number)
+      : (() => {
+          const qs = Math.floor((curMonthNum - 1) / 3) * 3 + 1;
+          return [qs, qs + 1, qs + 2];
+        })();
+    const qMonthsText = qMonths
+      .map((mNum) => toTitleCase(monthNameMap.get(mNum) || fallbackAbbrs[mNum - 1]))
+      .join(", ");
+    const currentQuarterLabel = `Current Quarter: ${qMonthsText}`;
+
+    const numericYears = (availableYears || [])
+      .map((y: any) => Number(typeof y === "object" && y !== null ? (y.value ?? y.label) : y))
+      .filter((y: number) => !isNaN(y) && y > 0);
+    const latestFy = numericYears.length > 0
+      ? Math.max(...numericYears)
+      : (curMonthNum >= 4 ? calYear : calYear - 1);
+
+    return [
+      { label: currentMonthLabel, title: "Current Month", value: "month", daysCode: 1001, selectedMonths: [curMonthNum] as number[] | null, selectedYears: [latestFy] },
+      { label: currentQuarterLabel, title: "Current Quarter", value: "quarter", daysCode: 1002, selectedMonths: qMonths as number[] | null, selectedYears: [latestFy] },
+      { label: `Year: ${latestFy}`, title: "Current Financial Year", value: "year", daysCode: 1003, selectedMonths: null as number[] | null, selectedYears: [latestFy] },
+    ];
+  }, [availableYears, availableMonths, availableQuarters]);
 
   const [dimension, setDimension] = useState<string>("Customers");
-  const [days, setDays] = useState<string>("2");
+  const [days, setDays] = useState<string>("month");
   const [metricMode, setMetricMode] = useState<"value" | "qty">("value");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [topData, setTopData] = useState<any[]>([]);
@@ -167,6 +206,7 @@ export const TopBottomPerformanceChart = () => {
           return;
         }
 
+        const matchedPeriod = periodOptions.find((p) => p.value === days) || periodOptions[0];
         const response = await queuedFetch(
           `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.TOP_BOTTOM_PERFORMANCE}`,
           {
@@ -176,7 +216,8 @@ export const TopBottomPerformanceChart = () => {
               session_id: sessionId,
               user_id: userId,
               dimension: dimension,
-              days: Number(days),
+              ...(matchedPeriod.selectedMonths ? { selected_months: matchedPeriod.selectedMonths } : {}),
+              selected_years: matchedPeriod.selectedYears,
             }),
           }
         );
@@ -266,7 +307,12 @@ export const TopBottomPerformanceChart = () => {
             </div>
           ) : chartData.length === 0 ? (
             <div className="h-full flex items-center justify-center text-slate-400 font-medium text-sm">
-              No data available for the last {days} days.
+              {(() => {
+                const p = periodOptions.find((opt) => opt.value === days);
+                return p
+                  ? `No data available for ${p.label}.`
+                  : `No data available for the last ${days} days.`;
+              })()}
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -394,30 +440,26 @@ export const TopBottomPerformanceChart = () => {
             </select>
           </div>
 
-          {/* Rolling Window selector pills */}
-          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 shrink-0">
-            <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
-              Days:
-            </span>
-            <div className="flex items-center gap-1 shrink-0">
-              {DAYS_OPTIONS.map((d) => {
-                const isSelected = days === d.value;
-                return (
-                  <button
-                    key={d.value}
-                    type="button"
-                    onClick={() => setDays(d.value)}
-                    className={`px-2.5 py-0.5 text-xs font-bold rounded transition-all border shrink-0 cursor-pointer ${
-                      isSelected
-                        ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
-                        : "border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-100"
-                    }`}
-                  >
-                    {d.value}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Period selector pills */}
+          <div className="flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 shrink-0">
+            {periodOptions.map((p) => {
+              const isSelected = days === p.value;
+              return (
+                <button
+                  key={p.value}
+                  type="button"
+                  title={p.title}
+                  onClick={() => setDays(p.value)}
+                  className={`px-2.5 py-0.5 text-xs font-bold rounded transition-all border shrink-0 cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
+                      : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
