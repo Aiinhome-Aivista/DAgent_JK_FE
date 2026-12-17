@@ -74,6 +74,7 @@ export const ChatWindow = ({
     startChat,
     followUpQuestions,
     followUpHistory,
+    defaultSuggestions,
     isFetchingSuggestions,
   } = useChat(initialMode, initialMessage, sessionId, onNewSessionCreated, chatKey);
   const [connectors, setConnectors] = useState<Connector[]>([]);
@@ -85,11 +86,13 @@ export const ChatWindow = ({
   const [viewingInsights, setViewingInsights] = useState<string[] | null>(null);
   const initialInsightsRef = useRef<string[] | null>(null);
 
-  const suggestedKey = suggestedQuestions.join("\n");
+  const effectiveDefaults =
+    suggestedQuestions.length > 0 ? suggestedQuestions : defaultSuggestions;
+  const suggestedKey = effectiveDefaults.join("\n");
   const defaultInsightsList = useMemo(
     () => [
       "Customer Churn & Last 3 Months Dealer Sales Behaviour",
-      ...suggestedQuestions.filter(
+      ...effectiveDefaults.filter(
         (sq) => !sq.toLowerCase().includes("customer churn")
       ),
     ],
@@ -124,18 +127,24 @@ export const ChatWindow = ({
       setLocalBackStack((prev) => (prev.length === 0 ? prev : []));
       return;
     }
-    const base = initialInsightsRef.current || defaultInsightsList;
-    if (followUpHistory.length === 0) {
-      setLocalBackStack(base.length > 0 ? [base] : []);
+    // Only include Default Critical Insights in the back stack if this chat
+    // actually started from Default Critical Insights (i.e. initialInsightsRef was captured).
+    if (initialInsightsRef.current) {
+      const base = initialInsightsRef.current;
+      if (followUpHistory.length === 0) {
+        setLocalBackStack(base.length > 0 ? [base] : []);
+      } else {
+        const firstMatchesInitial =
+          followUpHistory[0]?.length > 0 &&
+          base.includes(followUpHistory[0][0]);
+        const normalized = firstMatchesInitial
+          ? [base, ...followUpHistory.slice(1)]
+          : [base, ...followUpHistory];
+        setLocalBackStack(normalized);
+      }
     } else {
-      const firstMatchesInitial =
-        initialInsightsRef.current &&
-        followUpHistory[0]?.length > 0 &&
-        initialInsightsRef.current.includes(followUpHistory[0][0]);
-      const normalized = firstMatchesInitial
-        ? [base, ...followUpHistory.slice(1)]
-        : [base, ...followUpHistory];
-      setLocalBackStack(normalized);
+      // Existing chat history from sidebar: Back only navigates within this chat's own turns
+      setLocalBackStack(followUpHistory);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyKey, followUpKey, messages.length, suggestedKey]);
@@ -171,9 +180,13 @@ export const ChatWindow = ({
       setIsCollapsed(false);
       if (onCollapseChange) onCollapseChange(false);
     }
-    const base = initialInsightsRef.current || defaultInsightsList;
-    setLocalBackStack([]);
-    setViewingInsights(base);
+    if (initialInsightsRef.current) {
+      setLocalBackStack([]);
+      setViewingInsights(initialInsightsRef.current);
+    } else {
+      setLocalBackStack(followUpHistory);
+      setViewingInsights(null);
+    }
   };
 
   const canGoBackInsights = localBackStack.length > 0;

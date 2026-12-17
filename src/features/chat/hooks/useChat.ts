@@ -21,6 +21,7 @@ export interface OptimisticNewChat {
 
 const pendingChats = new Map<string, PendingChatEntry>();
 const completedTurnsCache = new Map<string, any[]>();
+const defaultSuggestionsCache = new Map<string, string[]>();
 const pendingListeners = new Set<() => void>();
 const optimisticNewChats = new Map<string, OptimisticNewChat>();
 
@@ -61,6 +62,10 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
   const [processingSteps, setProcessingSteps] = useState<string[]>([]);
   const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
   const [followUpHistory, setFollowUpHistory] = useState<string[][]>([]);
+  const [defaultSuggestions, setDefaultSuggestions] = useState<string[]>(() => {
+    const sid = sessionId || localStorage.getItem('DAgent_session_id') || '';
+    return sid ? (defaultSuggestionsCache.get(sid) || []) : [];
+  });
   const followUpQuestionsRef = useRef<string[]>([]);
   followUpQuestionsRef.current = followUpQuestions;
   const [isFetchingSuggestions, setIsFetchingSuggestions] = useState(false);
@@ -602,6 +607,10 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
 
       if (activeChatKeyRef.current !== requestChatKey) return;
       const followUps: string[] = response?.follow_up_questions || response?.suggested_questions || [];
+      if (followUps.length > 0) {
+        defaultSuggestionsCache.set(chatSessionId, followUps);
+        setDefaultSuggestions(followUps);
+      }
       setFollowUpQuestions(followUps);
     } catch (error) {
       console.error('Failed to fetch suggested questions:', error);
@@ -614,6 +623,25 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
 
   useEffect(() => {
     if (mode === 'chat') {
+      const chatSessionId = sessionId || localStorage.getItem('DAgent_session_id') || '';
+      const cachedDefaults = chatSessionId ? defaultSuggestionsCache.get(chatSessionId) : undefined;
+      if (cachedDefaults && cachedDefaults.length > 0) {
+        setDefaultSuggestions(cachedDefaults);
+      } else if (chatSessionId) {
+        // Fetch default suggestions once in background so Back/Reset works even in old chats
+        connectorService.sendSessionChat({
+          session_id: chatSessionId,
+          question: "",
+          user_id: userId
+        }).then((resp: any) => {
+          const defs: string[] = resp?.follow_up_questions || resp?.suggested_questions || [];
+          if (defs.length > 0) {
+            defaultSuggestionsCache.set(chatSessionId, defs);
+            setDefaultSuggestions(defs);
+          }
+        }).catch(() => {});
+      }
+
       fetchChatHistory().then((result) => {
         // Fetch suggestions if there are no existing follow-ups
         if (!result.hasFollowUps) {
@@ -621,7 +649,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
         }
       });
     }
-  }, [mode, fetchChatHistory, fetchSuggestedQuestions, chatKey]);
+  }, [mode, fetchChatHistory, fetchSuggestedQuestions, chatKey, sessionId, userId]);
 
   return {
     messages,
@@ -635,6 +663,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
     startWorkflow,
     followUpQuestions,
     followUpHistory,
+    defaultSuggestions,
     fetchSuggestedQuestions,
     isFetchingSuggestions
   };
