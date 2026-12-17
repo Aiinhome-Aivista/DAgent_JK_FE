@@ -85,6 +85,7 @@ export const ChatWindow = ({
   const [viewingInsights, setViewingInsights] = useState<string[] | null>(null);
   const initialInsightsRef = useRef<string[] | null>(null);
 
+  const suggestedKey = suggestedQuestions.join("\n");
   const defaultInsightsList = useMemo(
     () => [
       "Customer Churn & Last 3 Months Dealer Sales Behaviour",
@@ -92,7 +93,8 @@ export const ChatWindow = ({
         (sq) => !sq.toLowerCase().includes("customer churn")
       ),
     ],
-    [suggestedQuestions]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [suggestedKey]
   );
 
   useEffect(() => {
@@ -100,6 +102,9 @@ export const ChatWindow = ({
     setViewingInsights(null);
     setLocalBackStack([]);
   }, [chatKey, sessionId]);
+
+  const followUpKey = followUpQuestions.join("\n");
+  const historyKey = followUpHistory.map((arr) => arr.join("\n")).join("\n---\n");
 
   useEffect(() => {
     if (messages.length <= 1 && followUpQuestions.length > 0 && !initialInsightsRef.current) {
@@ -110,12 +115,13 @@ export const ChatWindow = ({
         ),
       ];
     }
-  }, [messages.length, followUpQuestions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length, followUpKey]);
 
   useEffect(() => {
     setViewingInsights(null);
     if (messages.length <= 1) {
-      setLocalBackStack([]);
+      setLocalBackStack((prev) => (prev.length === 0 ? prev : []));
       return;
     }
     const base = initialInsightsRef.current || defaultInsightsList;
@@ -131,7 +137,8 @@ export const ChatWindow = ({
         : [base, ...followUpHistory];
       setLocalBackStack(normalized);
     }
-  }, [followUpHistory, followUpQuestions, messages.length, defaultInsightsList]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyKey, followUpKey, messages.length, suggestedKey]);
 
   const displayedInsights = useMemo(() => {
     if (viewingInsights !== null) return viewingInsights;
@@ -150,12 +157,20 @@ export const ChatWindow = ({
 
   const handleInsightsBack = () => {
     if (localBackStack.length === 0) return;
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      if (onCollapseChange) onCollapseChange(false);
+    }
     const prevList = localBackStack[localBackStack.length - 1];
     setLocalBackStack((prev) => prev.slice(0, -1));
     setViewingInsights(prevList);
   };
 
   const handleInsightsReset = () => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      if (onCollapseChange) onCollapseChange(false);
+    }
     const base = initialInsightsRef.current || defaultInsightsList;
     setLocalBackStack([]);
     setViewingInsights(base);

@@ -61,6 +61,8 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
   const [processingSteps, setProcessingSteps] = useState<string[]>([]);
   const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
   const [followUpHistory, setFollowUpHistory] = useState<string[][]>([]);
+  const followUpQuestionsRef = useRef<string[]>([]);
+  followUpQuestionsRef.current = followUpQuestions;
   const [isFetchingSuggestions, setIsFetchingSuggestions] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeChatKeyRef = useRef<number | undefined>(chatKey);
@@ -143,12 +145,11 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
 
     // We will update messages below based on branching
     setIsLoading(true);
-    setFollowUpQuestions((prev) => {
-      if (prev.length > 0) {
-        setFollowUpHistory((h) => [...h, prev]);
-      }
-      return [];
-    });
+    if (followUpQuestionsRef.current.length > 0) {
+      const prevQuestions = [...followUpQuestionsRef.current];
+      setFollowUpHistory((h) => [...h, prevQuestions]);
+    }
+    setFollowUpQuestions([]);
     setProcessingSteps(['Thinking...']);
 
     let wasViewingOnFinish = false;
