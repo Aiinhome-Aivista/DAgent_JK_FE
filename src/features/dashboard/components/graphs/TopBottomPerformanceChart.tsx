@@ -398,7 +398,7 @@ export const TopBottomPerformanceChart = () => {
           </h2>
         </div>
 
-        <div className="flex items-center gap-3 ml-auto">
+        <div className="flex flex-wrap items-center gap-2.5 ml-auto max-w-full">
           {/* Value / Qty toggle */}
           <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
             <button
@@ -441,7 +441,7 @@ export const TopBottomPerformanceChart = () => {
           </div>
 
           {/* Period selector pills */}
-          <div className="flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 shrink-0">
+          <div className="flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-lg px-1.5 py-1 max-w-full">
             {periodOptions.map((p) => {
               const isSelected = days === p.value;
               return (
