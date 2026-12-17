@@ -11,7 +11,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
   const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [metricMode, setMetricMode] = useState<"value" | "qty" | "achv">("value");
+  const [metricMode, setMetricMode] = useState<"value" | "qty" | "achv">("qty");
   const sessionId = useSessionId();
   const { availableYears } = useAvailableYears();
 
@@ -53,7 +53,7 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               return {
                 title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
                 value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
-                qty: `${numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 })} ${item.qty_unit || "Nos"}`,
+                qty: numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 }),
                 achv: `${valAch.toFixed(1)}%`,
                 rawVal: numVal,
                 rawQty: numQty,
@@ -95,6 +95,17 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
           <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
             <button
               type="button"
+              onClick={() => setMetricMode("qty")}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                metricMode === "qty"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Qty(Nos)
+            </button>
+            <button
+              type="button"
               onClick={() => setMetricMode("value")}
               className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 metricMode === "value"
@@ -103,17 +114,6 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
               }`}
             >
               Value
-            </button>
-            <button
-              type="button"
-              onClick={() => setMetricMode("qty")}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                metricMode === "qty"
-                  ? "bg-white text-indigo-700 shadow-xs"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              Qty
             </button>
             <button
               type="button"
