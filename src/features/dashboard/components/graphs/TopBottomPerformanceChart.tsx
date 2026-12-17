@@ -282,10 +282,10 @@ export const TopBottomPerformanceChart = () => {
                   tick={{ fontSize: 10, fontWeight: 600 }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={config.formatTick}
+                  tickFormatter={metricMode === "qty" ? (v: any) => Number(v).toLocaleString("en-IN") : config.formatTick}
                 >
                   <Label
-                    value={config.axisLabel}
+                    value={metricMode === "qty" ? "Tyre Quantity (Nos)" : config.axisLabel}
                     offset={5}
                     position="bottom"
                     style={{ fill: "#64748b", fontSize: 11, fontWeight: 600 }}
