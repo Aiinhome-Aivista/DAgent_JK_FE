@@ -412,11 +412,11 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               <line x1="0" y1="6" x2="18" y2="6" stroke="#F59E0B" strokeWidth="2" />
               <circle cx="9" cy="6" r="3" fill="#ffffff" stroke="#F59E0B" strokeWidth="2" />
             </svg>
-            <span>Plan Value</span>
+            <span>Plan Value (Cr)</span>
           </div>
           <div className="flex items-center gap-1.5 text-[#0EA5E9]">
             <span className="inline-block w-3 h-3 rounded-[2px] bg-[#0EA5E9]" aria-hidden="true" />
-            <span>Sale Value</span>
+            <span>Sale Value (Cr)</span>
           </div>
         </div>
       </div>
@@ -500,6 +500,12 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
               <Tooltip
                 wrapperStyle={{ pointerEvents: "none", zIndex: 50 }}
                 isAnimationActive={false}
+                formatter={(value: any, name: any) => {
+                  if (String(name).includes("%") || String(name).toLowerCase().includes("achiev")) {
+                    return [`${value}%`, name];
+                  }
+                  return [`₹${value} Cr`, name];
+                }}
                 contentStyle={{
                   backgroundColor: "#fff",
                   borderRadius: "8px",
