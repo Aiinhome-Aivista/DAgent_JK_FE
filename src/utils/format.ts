@@ -132,11 +132,12 @@ export const formatChatMessage = (text: string, isAssistant: boolean): string =>
   // Remove verbose limit notices from automated answer
   text = text.replace(/Since the result exceeds the \d+-record display limit,\s*/gi, '');
 
-  // Bold any "TITLE: ..." line in chat messages and normalize "(Current Year: ...)" to "(FY YYYY-YY)"
+  // Bold any "TITLE: ..." line in chat messages and normalize "(Current Year: ...)" / "31 Mar 2026 – Till Now" to "(FY YYYY-YY – Till MMM)"
   const _now = new Date();
   const _fyStart = _now.getMonth() >= 3 ? _now.getFullYear() : _now.getFullYear() - 1;
   const _fyMonth = _now.toLocaleString("en-US", { month: "short" });
   const _fyLabel = `FY ${_fyStart}-${String(_fyStart + 1).slice(-2)} – Till ${_fyMonth}`;
+  text = text.replace(/\b\d{1,2}\s+[A-Za-z]{3}\s+\d{4}\s*[–-]\s*Till Now\b/gi, _fyLabel);
   text = text.replace(/^(?!\*\*)TITLE:\s*(.+)$/gim, (_m, p1) => {
     const cleanTitle = String(p1).replace(/\(Current Year:[^)]*\)/gi, `(${_fyLabel})`);
     return `**TITLE:** ${cleanTitle}`;

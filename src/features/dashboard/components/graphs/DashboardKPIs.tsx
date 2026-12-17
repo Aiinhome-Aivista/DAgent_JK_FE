@@ -238,8 +238,8 @@ export const DashboardKPIs = () => {
       if (data.status === "success" && data.data) {
         if (Object.keys(data.data).length > 0) {
           const sortedKeys = Object.keys(data.data).sort((a, b) => {
-            const numA = parseInt(a.replace(/\D/g, "")) || 0;
-            const numB = parseInt(b.replace(/\D/g, "")) || 0;
+            const numA = a === "metric_17" ? 1.5 : (parseInt(a.replace(/\D/g, "")) || 0);
+            const numB = b === "metric_17" ? 1.5 : (parseInt(b.replace(/\D/g, "")) || 0);
             return numA - numB;
           });
           const sortedMetrics = sortedKeys
@@ -325,8 +325,8 @@ export const DashboardKPIs = () => {
         }
         if (Object.keys(data.data).length > 0) {
           const sortedKeys = Object.keys(data.data).sort((a, b) => {
-            const numA = parseInt(a.replace(/\D/g, "")) || 0;
-            const numB = parseInt(b.replace(/\D/g, "")) || 0;
+            const numA = a === "metric_17" ? 1.5 : (parseInt(a.replace(/\D/g, "")) || 0);
+            const numB = b === "metric_17" ? 1.5 : (parseInt(b.replace(/\D/g, "")) || 0);
             return numA - numB;
           });
           const sortedMetrics = sortedKeys
