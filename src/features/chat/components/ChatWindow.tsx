@@ -20,9 +20,11 @@ import {
   ChevronDown,
   ChevronRight,
   Minus,
+  ArrowLeft,
+  RotateCcw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Connector } from "../../connectors/types";
 import { useAuthContext } from "@/src/context/AuthContext";
 
@@ -71,6 +73,7 @@ export const ChatWindow = ({
     completeWorkflow,
     startChat,
     followUpQuestions,
+    followUpHistory,
     isFetchingSuggestions,
   } = useChat(initialMode, initialMessage, sessionId, onNewSessionCreated, chatKey);
   const [connectors, setConnectors] = useState<Connector[]>([]);
@@ -78,6 +81,89 @@ export const ChatWindow = ({
   const [chatInput, setChatInput] = useState("");
   const [chatSessionName, setChatSessionName] = useState<string | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [localBackStack, setLocalBackStack] = useState<string[][]>([]);
+  const [viewingInsights, setViewingInsights] = useState<string[] | null>(null);
+  const initialInsightsRef = useRef<string[] | null>(null);
+
+  const defaultInsightsList = useMemo(
+    () => [
+      "Customer Churn & Last 3 Months Dealer Sales Behaviour",
+      ...suggestedQuestions.filter(
+        (sq) => !sq.toLowerCase().includes("customer churn")
+      ),
+    ],
+    [suggestedQuestions]
+  );
+
+  useEffect(() => {
+    initialInsightsRef.current = null;
+    setViewingInsights(null);
+    setLocalBackStack([]);
+  }, [chatKey, sessionId]);
+
+  useEffect(() => {
+    if (messages.length <= 1 && followUpQuestions.length > 0 && !initialInsightsRef.current) {
+      initialInsightsRef.current = [
+        "Customer Churn & Last 3 Months Dealer Sales Behaviour",
+        ...followUpQuestions.filter(
+          (fq) => !fq.toLowerCase().includes("customer churn")
+        ),
+      ];
+    }
+  }, [messages.length, followUpQuestions]);
+
+  useEffect(() => {
+    setViewingInsights(null);
+    if (messages.length <= 1) {
+      setLocalBackStack([]);
+      return;
+    }
+    const base = initialInsightsRef.current || defaultInsightsList;
+    if (followUpHistory.length === 0) {
+      setLocalBackStack(base.length > 0 ? [base] : []);
+    } else {
+      const firstMatchesInitial =
+        initialInsightsRef.current &&
+        followUpHistory[0]?.length > 0 &&
+        initialInsightsRef.current.includes(followUpHistory[0][0]);
+      const normalized = firstMatchesInitial
+        ? [base, ...followUpHistory.slice(1)]
+        : [base, ...followUpHistory];
+      setLocalBackStack(normalized);
+    }
+  }, [followUpHistory, followUpQuestions, messages.length, defaultInsightsList]);
+
+  const displayedInsights = useMemo(() => {
+    if (viewingInsights !== null) return viewingInsights;
+    if (followUpQuestions.length > 0) {
+      return messages.length <= 1
+        ? [
+            "Customer Churn & Last 3 Months Dealer Sales Behaviour",
+            ...followUpQuestions.filter(
+              (fq) => !fq.toLowerCase().includes("customer churn")
+            ),
+          ]
+        : followUpQuestions;
+    }
+    return messages.length <= 1 ? defaultInsightsList : [];
+  }, [viewingInsights, followUpQuestions, messages.length, defaultInsightsList]);
+
+  const handleInsightsBack = () => {
+    if (localBackStack.length === 0) return;
+    const prevList = localBackStack[localBackStack.length - 1];
+    setLocalBackStack((prev) => prev.slice(0, -1));
+    setViewingInsights(prevList);
+  };
+
+  const handleInsightsReset = () => {
+    const base = initialInsightsRef.current || defaultInsightsList;
+    setLocalBackStack([]);
+    setViewingInsights(base);
+  };
+
+  const canGoBackInsights = localBackStack.length > 0;
+  const canResetInsights =
+    (messages.length > 1 || viewingInsights !== null) && localBackStack.length > 0;
 
   useEffect(() => {
     setChatSessionName(localStorage.getItem("selected_query_session_name"));
@@ -122,6 +208,16 @@ export const ChatWindow = ({
     <Card className={`flex flex-col shadow-2xl shadow-black/20 border-[var(--border)] overflow-hidden bg-[var(--surface)]/30 backdrop-blur-xl transition-all duration-300 ${isCollapsed ? 'mt-auto' : 'h-full flex-1'}`}>
       <CardHeader className="flex flex-row items-center justify-between py-1.5 px-3 bg-[var(--surface)]/80 backdrop-blur-md border-b border-[var(--border)] relative z-30 shadow-xs">
         <div className="flex items-center gap-3">
+          {mode === "chat" && canGoBackInsights && (
+            <button
+              type="button"
+              onClick={handleInsightsBack}
+              title="Back to previous Critical Insights"
+              className="w-6 h-6 rounded-[10px] bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center text-slate-800 border border-slate-200 shadow-inner cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             onClick={() => {
               const newState = !isCollapsed;
@@ -145,7 +241,18 @@ export const ChatWindow = ({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          {mode === "chat" && canResetInsights && (
+            <button
+              type="button"
+              onClick={handleInsightsReset}
+              title="Reset to default Critical Insights"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Reset
+            </button>
+          )}
           <Badge
             variant="outline"
             className="px-3 py-1 font-mono text-[10px] border-[var(--accent)]/30 text-[var(--accent)]"
@@ -356,53 +463,22 @@ export const ChatWindow = ({
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent flex-1 pr-2">
-                  {followUpQuestions.length > 0 &&
-                    (messages.length <= 1
-                      ? [
-                          "Customer Churn & Last 3 Months Dealer Sales Behaviour",
-                          ...followUpQuestions.filter(
-                            (fq) => !fq.toLowerCase().includes("customer churn")
-                          ),
-                        ]
-                      : followUpQuestions
-                    ).map((q, i) => (
-                      <motion.button
-                        key={i}
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.1 }}
-                        onClick={() => {
-                          setChatInput("");
-                          sendMessage(q);
-                        }}
-                        className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
-                      >
-                        {q}
-                      </motion.button>
-                    ))}
-
-                  {followUpQuestions.length === 0 &&
-                    messages.length <= 1 &&
-                    [
-                      "Customer Churn & Last 3 Months Dealer Sales Behaviour",
-                      ...suggestedQuestions.filter(
-                        (sq) => !sq.toLowerCase().includes("customer churn")
-                      ),
-                    ].map((q, i) => (
-                      <motion.button
-                        key={i}
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.1 }}
-                        onClick={() => {
-                          setChatInput("");
-                          sendMessage(q);
-                        }}
-                        className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
-                      >
-                        {q}
-                      </motion.button>
-                    ))}
+                  {displayedInsights.map((q, i) => (
+                    <motion.button
+                      key={`${i}-${q.slice(0, 24)}`}
+                      initial={{ opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.06 }}
+                      onClick={() => {
+                        setViewingInsights(null);
+                        setChatInput("");
+                        sendMessage(q);
+                      }}
+                      className="cursor-pointer w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/5 border border-[var(--accent)]/20 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:border-[var(--accent)]/40 transition-all shadow-sm flex items-start gap-2"
+                    >
+                      {q}
+                    </motion.button>
+                  ))}
                 </div>
               )}
             </div>

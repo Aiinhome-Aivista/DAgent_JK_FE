@@ -60,6 +60,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
   const [isLoading, setIsLoading] = useState(false);
   const [processingSteps, setProcessingSteps] = useState<string[]>([]);
   const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
+  const [followUpHistory, setFollowUpHistory] = useState<string[][]>([]);
   const [isFetchingSuggestions, setIsFetchingSuggestions] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeChatKeyRef = useRef<number | undefined>(chatKey);
@@ -142,7 +143,12 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
 
     // We will update messages below based on branching
     setIsLoading(true);
-    setFollowUpQuestions([]);
+    setFollowUpQuestions((prev) => {
+      if (prev.length > 0) {
+        setFollowUpHistory((h) => [...h, prev]);
+      }
+      return [];
+    });
     setProcessingSteps(['Thinking...']);
 
     let wasViewingOnFinish = false;
@@ -528,11 +534,20 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
 
         let hasFollowUps = false;
         if (querySessionHistory.length > 0) {
-          const lastItem = querySessionHistory[querySessionHistory.length - 1];
-          if (lastItem && lastItem.follow_up_questions && Array.isArray(lastItem.follow_up_questions) && lastItem.follow_up_questions.length > 0) {
-            setFollowUpQuestions(lastItem.follow_up_questions);
+          const historySets: string[][] = querySessionHistory
+            .map((item: any) =>
+              Array.isArray(item?.follow_up_questions) ? item.follow_up_questions : []
+            )
+            .filter((arr: string[]) => arr.length > 0);
+          if (historySets.length > 0) {
+            setFollowUpQuestions(historySets[historySets.length - 1]);
+            setFollowUpHistory(historySets.slice(0, -1));
             hasFollowUps = true;
+          } else {
+            setFollowUpHistory([]);
           }
+        } else {
+          setFollowUpHistory([]);
         }
 
         const pendingForScope = pendingChats.get(scope);
@@ -555,15 +570,18 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       if (pendingNew) {
         setMessages([pendingNew.userMessage]);
         setFollowUpQuestions([]);
+        setFollowUpHistory([]);
         return { hasHistory: true, hasFollowUps: false };
       }
       setMessages([]);
       setFollowUpQuestions([]);
+      setFollowUpHistory([]);
       return { hasHistory: false, hasFollowUps: false };
     } catch (error) {
       console.error('Failed to parse selected chat history:', error);
       setMessages([]);
       setFollowUpQuestions([]);
+      setFollowUpHistory([]);
       return { hasHistory: false, hasFollowUps: false };
     }
   }, []);
@@ -615,6 +633,7 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
     startChat,
     startWorkflow,
     followUpQuestions,
+    followUpHistory,
     fetchSuggestedQuestions,
     isFetchingSuggestions
   };
