@@ -398,7 +398,7 @@ export const TopBottomPerformanceChart = () => {
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 ml-auto max-w-full">
+        <div className="flex flex-wrap items-center gap-2.5 ml-auto min-w-0 max-w-full">
           {/* Value / Qty toggle */}
           <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
             <button
@@ -441,7 +441,7 @@ export const TopBottomPerformanceChart = () => {
           </div>
 
           {/* Period selector pills */}
-          <div className="flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-lg px-1.5 py-1 max-w-full">
+          <div className="flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-lg px-1.5 py-1 min-w-0 max-w-full">
             {periodOptions.map((p) => {
               const isSelected = days === p.value;
               return (
@@ -450,7 +450,7 @@ export const TopBottomPerformanceChart = () => {
                   type="button"
                   title={p.title}
                   onClick={() => setDays(p.value)}
-                  className={`px-3 py-1 text-xs font-bold leading-none rounded transition-all border shrink-0 cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-bold leading-none rounded transition-all border cursor-pointer whitespace-nowrap ${
                     isSelected
                       ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
                       : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100"
