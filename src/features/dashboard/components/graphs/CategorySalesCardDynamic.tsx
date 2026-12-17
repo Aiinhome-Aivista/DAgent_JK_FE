@@ -49,10 +49,14 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
             .map((item: any) => {
               const numVal = parseFloat(String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(/[^0-9.]/g, '')) || 0;
               const numQty = Number(item.total_tyre_quantity ?? item.tyre_quantity ?? 0) || 0;
+              const valAch = Number(item.val_ach_pct ?? 0) || 0;
+              const qtyAch = Number(item.qty_ach_pct ?? 0) || 0;
               return {
                 title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
                 value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
                 qty: `${numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 })} ${item.qty_unit || "Nos"}`,
+                valAch: valAch > 0 ? `${valAch.toFixed(1)}%` : null,
+                qtyAch: qtyAch > 0 ? `${qtyAch.toFixed(1)}%` : null,
                 rawVal: numVal,
                 rawQty: numQty,
               };
@@ -175,6 +179,11 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
                   <span className="text-slate-600 text-xs font-semibold text-center uppercase tracking-wider">
                     {item.title}
                   </span>
+                  {(metricMode === "qty" ? item.qtyAch : item.valAch) && (
+                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      Ach: {metricMode === "qty" ? item.qtyAch : item.valAch}
+                    </span>
+                  )}
                 </div>
               );
             })}
