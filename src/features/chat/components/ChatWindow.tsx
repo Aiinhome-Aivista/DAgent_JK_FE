@@ -123,33 +123,30 @@ export const ChatWindow = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, followUpKey]);
 
-  useEffect(() => {
-    setViewingInsights(null);
-    if (messages.length <= 1) {
-      setLocalBackStack((prev) => (prev.length === 0 ? prev : []));
-      return;
-    }
-    // Only include Default Critical Insights in the back stack if this chat
-    // actually started from Default Critical Insights (i.e. initialInsightsRef was captured).
+  const fullBackStack = useMemo(() => {
+    if (messages.length <= 1) return [];
     if (initialInsightsRef.current) {
       const base = initialInsightsRef.current;
       if (followUpHistory.length === 0) {
-        setLocalBackStack(base.length > 0 ? [base] : []);
-      } else {
-        const firstMatchesInitial =
-          followUpHistory[0]?.length > 0 &&
-          base.includes(followUpHistory[0][0]);
-        const normalized = firstMatchesInitial
-          ? [base, ...followUpHistory.slice(1)]
-          : [base, ...followUpHistory];
-        setLocalBackStack(normalized);
+        return base.length > 0 ? [base] : [];
       }
-    } else {
-      // Existing chat history from sidebar: Back only navigates within this chat's own turns
-      setLocalBackStack(followUpHistory);
+      const firstMatchesInitial =
+        followUpHistory[0]?.length > 0 &&
+        base.includes(followUpHistory[0][0]);
+      return firstMatchesInitial
+        ? [base, ...followUpHistory.slice(1)]
+        : [base, ...followUpHistory];
     }
+    return followUpHistory;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyKey, followUpKey, messages.length, suggestedKey]);
+
+  useEffect(() => {
+    setViewingInsights(null);
+    setLocalBackStack((prev) =>
+      prev.length === 0 && fullBackStack.length === 0 ? prev : fullBackStack
+    );
+  }, [fullBackStack]);
 
   const displayedInsights = useMemo(() => {
     if (viewingInsights !== null) return viewingInsights;
@@ -182,19 +179,12 @@ export const ChatWindow = ({
       setIsCollapsed(false);
       if (onCollapseChange) onCollapseChange(false);
     }
-    if (initialInsightsRef.current) {
-      setLocalBackStack([]);
-      setViewingInsights(initialInsightsRef.current);
-    } else {
-      setLocalBackStack(followUpHistory);
-      setViewingInsights(null);
-    }
+    setLocalBackStack(fullBackStack);
+    setViewingInsights(null);
   };
 
   const canGoBackInsights = localBackStack.length > 0;
-  const canResetInsights = initialInsightsRef.current
-    ? localBackStack.length > 0
-    : viewingInsights !== null;
+  const canResetInsights = viewingInsights !== null;
 
   useEffect(() => {
     setChatSessionName(localStorage.getItem("selected_query_session_name"));
