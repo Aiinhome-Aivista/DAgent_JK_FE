@@ -450,7 +450,7 @@ export const TopBottomPerformanceChart = () => {
                   type="button"
                   title={p.title}
                   onClick={() => setDays(p.value)}
-                  className={`px-2.5 py-0.5 text-xs font-bold rounded transition-all border shrink-0 cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1 text-xs font-bold leading-none rounded transition-all border shrink-0 cursor-pointer whitespace-nowrap ${
                     isSelected
                       ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
                       : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100"
