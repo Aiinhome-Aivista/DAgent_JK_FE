@@ -101,7 +101,9 @@ export const ChatWindow = ({
   );
 
   useEffect(() => {
-    initialInsightsRef.current = null;
+    if (!isLoading) {
+      initialInsightsRef.current = null;
+    }
     setViewingInsights(null);
     setLocalBackStack([]);
   }, [chatKey, sessionId]);
@@ -190,8 +192,9 @@ export const ChatWindow = ({
   };
 
   const canGoBackInsights = localBackStack.length > 0;
-  const canResetInsights =
-    (messages.length > 1 || viewingInsights !== null) && localBackStack.length > 0;
+  const canResetInsights = initialInsightsRef.current
+    ? localBackStack.length > 0
+    : viewingInsights !== null;
 
   useEffect(() => {
     setChatSessionName(localStorage.getItem("selected_query_session_name"));

@@ -82,6 +82,9 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
     } else {
       setIsLoading(false);
       setProcessingSteps([]);
+      setFollowUpHistory([]);
+      setFollowUpQuestions([]);
+      followUpQuestionsRef.current = [];
     }
     setIsFetchingSuggestions(false);
   }, [chatKey]);
@@ -576,7 +579,6 @@ export const useChat = (initialMode: ChatMode = 'landing', initialMessage?: stri
       if (pendingNew) {
         setMessages([pendingNew.userMessage]);
         setFollowUpQuestions([]);
-        setFollowUpHistory([]);
         return { hasHistory: true, hasFollowUps: false };
       }
       setMessages([]);
