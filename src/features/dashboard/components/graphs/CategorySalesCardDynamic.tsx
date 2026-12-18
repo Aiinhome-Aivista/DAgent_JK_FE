@@ -1,19 +1,63 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { defaultConfig, API_ENDPOINTS } from "@/src/services/api.config";
 import { useSessionId, queuedFetch, useAvailableYears } from "./dashboardHooks";
+import {
+  ComposedChart,
+  Bar,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LabelList,
+} from "recharts";
+import { Loader2, ChevronDown } from "lucide-react";
 
+const FALLBACK_MONTHS = [
+  { label: "JAN", value: "1" },
+  { label: "FEB", value: "2" },
+  { label: "MAR", value: "3" },
+  { label: "APR", value: "4" },
+  { label: "MAY", value: "5" },
+  { label: "JUN", value: "6" },
+  { label: "JUL", value: "7" },
+  { label: "AUG", value: "8" },
+  { label: "SEP", value: "9" },
+  { label: "OCT", value: "10" },
+  { label: "NOV", value: "11" },
+  { label: "DEC", value: "12" },
+];
 
-import { Loader2 } from "lucide-react";
+const formatCompactQty = (val: number): string => {
+  const n = Number(val) || 0;
+  if (n >= 10000000) return `${(n / 10000000).toFixed(2)} Cr`;
+  if (n >= 100000) return `${(n / 100000).toFixed(2)} L`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)} K`;
+  return n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+};
 
-
-export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | null; region?: string | null }) => {
+export const CategorySalesCardDynamic = ({
+  zone,
+  region,
+}: {
+  zone?: string | null;
+  region?: string | null;
+}) => {
   const [data, setData] = useState<any[]>([]);
-  const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [metricMode, setMetricMode] = useState<"value" | "qty" | "achv">("qty");
+  const [selectedYear, setSelectedYear] = useState<string>(() => {
+    const now = new Date();
+    const fy = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    return String(fy);
+  });
+  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
+    String(new Date().getMonth() + 1)
+  );
+  const [metricMode, setMetricMode] = useState<"qty" | "value">("qty");
+
   const sessionId = useSessionId();
-  const { availableYears } = useAvailableYears();
+  const { availableYears, availableMonths } = useAvailableYears();
 
   const yearOptions = useMemo(() => {
     const parsed = (availableYears || [])
@@ -22,9 +66,29 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
         return String(val).trim();
       })
       .filter((y: string) => y && y.toUpperCase() !== "ALL" && /^\d{4}$/.test(y));
-    return Array.from(new Set(parsed)).sort((a, b) => Number(b) - Number(a));
-  }, [availableYears]);
+    const unique = Array.from(new Set(parsed)).sort((a, b) => Number(b) - Number(a));
+    return unique.length > 0 ? unique : [selectedYear];
+  }, [availableYears, selectedYear]);
 
+  const monthOptions = useMemo(() => {
+    const parsed = (availableMonths || [])
+      .filter((m: any) => {
+        const val = typeof m === "object" && m !== null ? (m.value ?? m.label) : m;
+        return String(val).trim().toUpperCase() !== "ALL";
+      })
+      .map((m: any) => ({
+        label: String(m?.label || m?.name || m?.value || "").trim().toUpperCase(),
+        value: String(m?.value ?? "").trim(),
+      }))
+      .filter((m: { label: string; value: string }) => m.label && /^\d+$/.test(m.value));
+    return parsed.length > 0 ? parsed : FALLBACK_MONTHS;
+  }, [availableMonths]);
+
+  useEffect(() => {
+    if (yearOptions.length > 0 && !yearOptions.includes(selectedYear)) {
+      setSelectedYear(yearOptions[0]);
+    }
+  }, [yearOptions, selectedYear]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -34,30 +98,57 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
           setIsLoading(false);
           return;
         }
-        const url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.CATEGORY_SALES}?session_id=${sessionId}&year=${encodeURIComponent(selectedYear)}${zone ? `&zone=${encodeURIComponent(zone)}` : ''}${region ? `&region=${encodeURIComponent(region)}` : ''}`;
+        const url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.CATEGORY_SALES}?session_id=${sessionId}&year=${encodeURIComponent(selectedYear)}&month=${encodeURIComponent(selectedMonth)}${zone ? `&zone=${encodeURIComponent(zone)}` : ""}${region ? `&region=${encodeURIComponent(region)}` : ""}`;
         const response = await queuedFetch(url);
         const json = await response.json();
 
         if (json.status === "success" && json.data) {
-          if (json.fy_label) setFyLabel(json.fy_label);
           const formattedData = json.data
             .filter((item: any) => {
-              const rawTitle = String(item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "").trim();
-              const numVal = parseFloat(String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(/[^0-9.]/g, ''));
-              return rawTitle && !["0", "", "z", "null", "none"].includes(rawTitle.toLowerCase()) && numVal > 0;
+              const rawTitle = String(
+                item.category ||
+                  item.CATEGORY ||
+                  item.category_name ||
+                  item.CAT_DESC ||
+                  item.cat_desc ||
+                  item.title ||
+                  ""
+              ).trim();
+              const numVal = parseFloat(
+                String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(
+                  /[^0-9.]/g,
+                  ""
+                )
+              );
+              return (
+                rawTitle &&
+                !["0", "", "z", "null", "none", "unknown"].includes(rawTitle.toLowerCase()) &&
+                numVal > 0
+              );
             })
             .map((item: any) => {
-              const numVal = parseFloat(String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(/[^0-9.]/g, '')) || 0;
-              const numQty = Number(item.total_tyre_quantity ?? item.tyre_quantity ?? 0) || 0;
+              const numVal =
+                parseFloat(
+                  String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(
+                    /[^0-9.]/g,
+                    ""
+                  )
+                ) || 0;
+              const numQty =
+                Number(item.total_tyre_quantity ?? item.tyre_quantity ?? 0) || 0;
               const valAch = Number(item.val_ach_pct ?? 0) || 0;
               return {
-                title: item.category || item.CATEGORY || item.category_name || item.CAT_DESC || item.cat_desc || item.title || "Category",
-                value: item.total_sales_cr !== undefined ? `₹${item.total_sales_cr} Cr` : (item.value || "0 Cr"),
-                qty: numQty.toLocaleString("en-IN", { maximumFractionDigits: 0 }),
-                achv: `${valAch.toFixed(1)}%`,
-                rawVal: numVal,
-                rawQty: numQty,
-                rawAchv: valAch,
+                category:
+                  item.category ||
+                  item.CATEGORY ||
+                  item.category_name ||
+                  item.CAT_DESC ||
+                  item.cat_desc ||
+                  item.title ||
+                  "Category",
+                valueCr: Number(numVal.toFixed(2)),
+                qtyNos: Math.round(numQty),
+                achPct: Number(valAch.toFixed(2)),
               };
             });
           setData(formattedData);
@@ -72,26 +163,60 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
       }
     };
     fetchData();
-  }, [sessionId, zone, region, selectedYear]);
+  }, [sessionId, zone, region, selectedYear, selectedMonth]);
 
+  const chartData = useMemo(() => {
+    const barKey = metricMode === "qty" ? "qtyNos" : "valueCr";
+    return [...data]
+      .sort((a, b) => (b[barKey] || 0) - (a[barKey] || 0))
+      .map((item) => ({
+        ...item,
+        barValue: item[barKey] || 0,
+      }));
+  }, [data, metricMode]);
 
-  const displayData = [...data].sort((a, b) =>
-    metricMode === "qty" ? (b.rawQty || 0) - (a.rawQty || 0) : (b.rawVal || 0) - (a.rawVal || 0)
-  );
+  const { leftMax, rightMax } = useMemo(() => {
+    if (!chartData.length) return { leftMax: 100, rightMax: 100 };
+    const maxL = Math.max(...chartData.map((d) => Number(d.barValue) || 0), 1);
+    const maxR = Math.max(...chartData.map((d) => Number(d.achPct) || 0), 100);
+    return {
+      leftMax: Math.ceil(maxL * 1.18),
+      rightMax: Math.ceil(maxR * 1.18),
+    };
+  }, [chartData]);
+
+  const selectedMonthLabel =
+    monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[300px]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+    <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[420px]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
         <div className="flex items-center gap-3">
           <h3 className="text-slate-800 font-bold text-lg text-left">
             Category Sales
           </h3>
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 whitespace-nowrap">
-            {fyLabel || selectedYear}
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 whitespace-nowrap">
+            {selectedMonthLabel} {selectedYear}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Legend */}
+          <div className="flex items-center gap-3 text-xs font-semibold mr-1">
+            <div className="flex items-center gap-1.5 text-[#0EA5E9]">
+              <span className="inline-block w-3 h-3 rounded-[2px] bg-[#0EA5E9]" aria-hidden="true" />
+              <span>{metricMode === "qty" ? "Qty (Nos)" : "Value (Cr)"}</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[#84CC16]">
+              <svg width="16" height="10" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+                <line x1="0" y1="6" x2="18" y2="6" stroke="#84CC16" strokeWidth="2" />
+                <circle cx="9" cy="6" r="3" fill="#ffffff" stroke="#84CC16" strokeWidth="2" />
+              </svg>
+              <span>Ach %</span>
+            </div>
+          </div>
+
+          {/* Qty(Nos) / Value Toggle */}
           <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
             <button
               type="button"
@@ -115,91 +240,226 @@ export const CategorySalesCardDynamic = ({ zone, region }: { zone?: string | nul
             >
               Value
             </button>
-            <button
-              type="button"
-              onClick={() => setMetricMode("achv")}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                metricMode === "achv"
-                  ? "bg-white text-indigo-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-800"
-              }`}
-            >
-              Achv %
-            </button>
           </div>
 
-          {yearOptions.length > 0 && (
-          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 shrink-0 self-start sm:self-auto">
-            <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
-              Years:
-            </span>
-            <div className="flex items-center gap-1 shrink-0">
-              {yearOptions.map((year) => {
-                const isSelected = selectedYear === year;
-                return (
-                  <button
-                    key={year}
-                    type="button"
-                    onClick={() => setSelectedYear(year)}
-                    className={`px-2.5 py-1 text-xs font-semibold rounded transition-all border shrink-0 cursor-pointer ${
-                      isSelected
-                        ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs"
-                        : "border-transparent text-slate-400 hover:bg-slate-100"
-                    }`}
-                  >
-                    {year}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Year Dropdown (No ALL) */}
+          <div className="relative flex items-center bg-white border border-slate-200 rounded-full px-3 py-1 hover:border-slate-300 transition-colors">
+            <span className="text-xs text-slate-400 font-medium mr-1.5">Year:</span>
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              className="appearance-none bg-transparent text-xs font-bold text-slate-700 pr-4 outline-none cursor-pointer"
+            >
+              {yearOptions.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5" />
           </div>
-          )}
+
+          {/* Month Dropdown (No ALL) */}
+          <div className="relative flex items-center bg-white border border-slate-200 rounded-full px-3 py-1 hover:border-slate-300 transition-colors">
+            <span className="text-xs text-slate-400 font-medium mr-1.5">Month:</span>
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="appearance-none bg-transparent text-xs font-bold text-slate-700 pr-4 outline-none cursor-pointer"
+            >
+              {monthOptions.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5" />
+          </div>
         </div>
       </div>
 
-      <div className="flex-1 min-h-[200px] flex items-center justify-center">
-        {isLoading ? (
-          <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-        ) : displayData.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4 w-full">
-            {displayData.map((item, index) => {
-              const isLastSingleOnMd = displayData.length % 3 === 1 && index === displayData.length - 1;
-              const isLastPairOnMd = displayData.length % 3 === 2 && index >= displayData.length - 2;
-              const isLastOddOnSm = displayData.length % 2 !== 0 && index === displayData.length - 1;
-
-
-              let colSpanClass = "sm:col-span-1 md:col-span-2";
-              if (isLastSingleOnMd) {
-                colSpanClass = `${isLastOddOnSm ? "sm:col-span-2" : "sm:col-span-1"} md:col-span-6`;
-              } else if (isLastPairOnMd) {
-                colSpanClass = `${isLastOddOnSm ? "sm:col-span-2" : "sm:col-span-1"} md:col-span-3`;
-              } else if (isLastOddOnSm) {
-                colSpanClass = "sm:col-span-2 md:col-span-2";
-              }
-
-
-              return (
-                <div
-                  key={index}
-                  className={`bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all ${colSpanClass}`}
+      <div className="w-full overflow-x-auto">
+        <div
+          className="relative"
+          style={{
+            height: "360px",
+            minWidth: chartData.length > 0 ? `${Math.max(600, chartData.length * 76)}px` : "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {isLoading ? (
+            <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+          ) : chartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <ComposedChart
+                data={chartData}
+                margin={{ top: 28, right: 24, bottom: 16, left: 10 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis
+                  dataKey="category"
+                  height={62}
+                  axisLine={{ stroke: "#CBD5E1" }}
+                  tickLine={false}
+                  interval={0}
+                  angle={-30}
+                  tick={{ fill: "#64748B", fontSize: 10, textAnchor: "end", dy: 8 }}
+                />
+                <YAxis
+                  yAxisId="left"
+                  axisLine={{ stroke: "#0EA5E9" }}
+                  tickLine={{ stroke: "#0EA5E9" }}
+                  tick={{ fill: "#64748B", fontSize: 11 }}
+                  domain={[0, leftMax]}
+                  tickFormatter={(v: any) =>
+                    metricMode === "qty" ? formatCompactQty(Number(v)) : `${v}`
+                  }
+                />
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  axisLine={{ stroke: "#84CC16" }}
+                  tickLine={{ stroke: "#84CC16" }}
+                  tick={{ fill: "#64748B", fontSize: 11 }}
+                  domain={[0, rightMax]}
+                  tickFormatter={(v: any) => `${v}%`}
+                />
+                <Tooltip
+                  wrapperStyle={{ pointerEvents: "none", zIndex: 50 }}
+                  isAnimationActive={false}
+                  content={({ active, payload, label }) => {
+                    if (!active || !payload || !payload.length) return null;
+                    const row = payload[0]?.payload;
+                    if (!row) return null;
+                    return (
+                      <div className="bg-white rounded-lg border border-slate-200 shadow-md px-3 py-2 text-xs">
+                        <p className="font-bold text-slate-800 mb-1">{label}</p>
+                        <p className="text-[#0284C7] font-semibold">
+                          Qty (Nos): {Number(row.qtyNos).toLocaleString("en-IN")}
+                        </p>
+                        <p className="text-indigo-700 font-semibold">
+                          Value: ₹{Number(row.valueCr).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr
+                        </p>
+                        <p className="text-[#15803D] font-semibold">
+                          Ach %: {row.achPct}%
+                        </p>
+                      </div>
+                    );
+                  }}
+                  cursor={{ fill: "rgba(14, 165, 233, 0.06)" }}
+                />
+                <Bar
+                  yAxisId="left"
+                  dataKey="barValue"
+                  name={metricMode === "qty" ? "Qty (Nos)" : "Value (Cr)"}
+                  fill="#0EA5E9"
+                  barSize={44}
+                  radius={[4, 4, 0, 0]}
+                  isAnimationActive={false}
                 >
-                  <span className="text-indigo-950 font-bold text-lg">
-                    {metricMode === "qty" ? item.qty : metricMode === "achv" ? item.achv : item.value}
-                  </span>
-                  <span className="text-slate-600 text-xs font-semibold text-center uppercase tracking-wider">
-                    {item.title}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <span className="text-slate-400 font-medium text-sm">
-            No category sales data available.
-          </span>
-        )}
+                  <LabelList
+                    dataKey="barValue"
+                    content={(props: any) => {
+                      const { x, y, width, height, value, index } = props;
+                      if (value === undefined || value === null || x === undefined || y === undefined) return null;
+                      const h = Number(height || 0);
+                      const yTop = Number(y);
+                      const yBottom = yTop + h;
+                      const isInside = h >= 28;
+                      const row = chartData[index];
+                      const achVal = Number(row?.achPct) || 0;
+                      const barVal = Number(value) || 0;
+                      const estPlotH = barVal > 0 ? (leftMax / barVal) * h : h;
+                      const yAchDot = yBottom - (achVal / (rightMax || 1)) * estPlotH;
+                      const yAchLabel = yAchDot - 12;
+
+                      let yPos = yTop - 8;
+                      if (isInside) {
+                        const candidates = [yBottom - 10, yTop + h / 2 + 4, yTop + 17];
+                        let best = candidates[0];
+                        let bestDist = -1;
+                        for (const c of candidates) {
+                          const dist = Math.min(Math.abs(c - yAchDot), Math.abs(c - yAchLabel));
+                          if (dist > bestDist) {
+                            bestDist = dist;
+                            best = c;
+                          }
+                        }
+                        yPos = best;
+                      }
+
+                      const labelText =
+                        metricMode === "qty"
+                          ? formatCompactQty(Number(value))
+                          : `${value}`;
+                      const fontSize = labelText.length >= 7 ? 10 : 11;
+
+                      return (
+                        <text
+                          x={Number(x) + Number(width) / 2}
+                          y={yPos}
+                          fill={isInside ? "#ffffff" : "#0284C7"}
+                          stroke={isInside ? "#0EA5E9" : "#ffffff"}
+                          strokeWidth={isInside ? 2.5 : 4}
+                          paintOrder="stroke"
+                          textAnchor="middle"
+                          fontSize={fontSize}
+                          fontWeight="bold"
+                          style={{ pointerEvents: "none" }}
+                        >
+                          {labelText}
+                        </text>
+                      );
+                    }}
+                  />
+                </Bar>
+                <Line
+                  yAxisId="right"
+                  type="linear"
+                  dataKey="achPct"
+                  name="Ach %"
+                  stroke="#84CC16"
+                  strokeWidth={2.5}
+                  dot={{ fill: "#84CC16", stroke: "#ffffff", strokeWidth: 2, r: 4 }}
+                  activeDot={{ r: 6 }}
+                  connectNulls={false}
+                  isAnimationActive={false}
+                >
+                  <LabelList
+                    dataKey="achPct"
+                    content={(props: any) => {
+                      const { x, y, value } = props;
+                      if (value === undefined || value === null || x === undefined || y === undefined) return null;
+                      return (
+                        <text
+                          x={Number(x)}
+                          y={Number(y) - 12}
+                          fill="#15803D"
+                          stroke="#ffffff"
+                          strokeWidth={4}
+                          paintOrder="stroke"
+                          textAnchor="middle"
+                          fontSize={11}
+                          fontWeight="bold"
+                          style={{ pointerEvents: "none" }}
+                        >
+                          {`${value}%`}
+                        </text>
+                      );
+                    }}
+                  />
+                </Line>
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : (
+            <span className="text-slate-400 font-medium text-sm">
+              No category sales data available.
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
 };
-
