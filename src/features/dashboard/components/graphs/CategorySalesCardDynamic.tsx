@@ -29,14 +29,6 @@ const FALLBACK_MONTHS = [
   { label: "DEC", value: "12" },
 ];
 
-const formatCompactQty = (val: number): string => {
-  const n = Number(val) || 0;
-  if (n >= 10000000) return `${(n / 10000000).toFixed(2)} Cr`;
-  if (n >= 100000) return `${(n / 100000).toFixed(2)} L`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)} K`;
-  return n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
-};
-
 const CHART_HEIGHT = 380;
 const MARGIN_TOP = 36;
 const MARGIN_BOTTOM = 12;
@@ -68,12 +60,12 @@ function computeCategoryLabelPositions(
     const yAch = toY(achVal, achMax);
 
     const occupied: number[] = [];
-    if (estBarH < 28) {
-      occupied.push(yBarTop - 8);
+    if (estBarH < 30) {
+      occupied.push(yBarTop - 9);
     }
 
     const pickOffset = (yDot: number, otherDotY: number): number => {
-      const offsets = [-13, 18, -26, 30, -39, 42, -54];
+      const offsets = [-13, 18, -28, 32, -43, 45, -58];
       let bestOff = offsets[0];
       let bestScore = -Infinity;
 
@@ -85,7 +77,7 @@ function computeCategoryLabelPositions(
           Infinity
         );
         const dotDist = Math.abs(cy - otherDotY);
-        if (labelDist >= 17 && dotDist >= 12) {
+        if (labelDist >= 20 && dotDist >= 14) {
           occupied.push(cy);
           return off;
         }
@@ -367,11 +359,12 @@ export const CategorySalesCardDynamic = ({
                 />
                 <YAxis
                   yAxisId="qty"
+                  width={62}
                   axisLine={{ stroke: "#0EA5E9" }}
                   tickLine={{ stroke: "#0EA5E9" }}
                   tick={{ fill: "#64748B", fontSize: 11 }}
                   domain={[0, qtyMax]}
-                  tickFormatter={(v: any) => formatCompactQty(Number(v))}
+                  tickFormatter={(v: any) => Number(v).toLocaleString("en-IN")}
                 />
                 <YAxis yAxisId="val" hide domain={[0, valMax]} />
                 <YAxis
@@ -394,7 +387,7 @@ export const CategorySalesCardDynamic = ({
                       <div className="bg-white rounded-lg border border-slate-200 shadow-md px-3 py-2 text-xs">
                         <p className="font-bold text-slate-800 mb-1">{label}</p>
                         <p className="text-[#0284C7] font-semibold">
-                          Qty (Nos): {Number(row.qtyNos).toLocaleString("en-IN")}
+                          Qty: {Number(row.qtyNos).toLocaleString("en-IN")} Nos
                         </p>
                         <p className="text-[#D97706] font-semibold">
                           Value: ₹{Number(row.valueCr).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr
@@ -453,8 +446,8 @@ export const CategorySalesCardDynamic = ({
                         yPos = best;
                       }
 
-                      const labelText = formatCompactQty(qtyVal);
-                      const fontSize = labelText.length >= 7 ? 10 : 11;
+                      const labelText = qtyVal.toLocaleString("en-IN");
+                      const fontSize = labelText.length >= 8 ? 9 : labelText.length >= 6 ? 10 : 11;
 
                       return (
                         <text
