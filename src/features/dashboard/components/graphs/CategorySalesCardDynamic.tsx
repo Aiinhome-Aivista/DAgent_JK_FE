@@ -15,6 +15,7 @@ import {
 import { Loader2, ChevronDown } from "lucide-react";
 
 const FALLBACK_MONTHS = [
+  { label: "ALL", value: "ALL" },
   { label: "JAN", value: "1" },
   { label: "FEB", value: "2" },
   { label: "MAR", value: "3" },
@@ -139,15 +140,17 @@ export const CategorySalesCardDynamic = ({
 
   const monthOptions = useMemo(() => {
     const parsed = (availableMonths || [])
-      .filter((m: any) => {
-        const val = typeof m === "object" && m !== null ? (m.value ?? m.label) : m;
-        return String(val).trim().toUpperCase() !== "ALL";
-      })
       .map((m: any) => ({
         label: String(m?.label || m?.name || m?.value || "").trim().toUpperCase(),
         value: String(m?.value ?? "").trim(),
       }))
-      .filter((m: { label: string; value: string }) => m.label && /^\d+$/.test(m.value));
+      .filter(
+        (m: { label: string; value: string }) =>
+          m.label && (m.value.toUpperCase() === "ALL" || /^\d+$/.test(m.value))
+      )
+      .map((m: { label: string; value: string }) =>
+        m.value.toUpperCase() === "ALL" ? { label: "ALL", value: "ALL" } : m
+      );
     return parsed.length > 0 ? parsed : FALLBACK_MONTHS;
   }, [availableMonths]);
 
@@ -255,7 +258,9 @@ export const CategorySalesCardDynamic = ({
   );
 
   const selectedMonthLabel =
-    monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth;
+    selectedMonth === "ALL"
+      ? `${selectedYear} YTD`
+      : `${monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth} ${selectedYear}`;
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[430px]">
@@ -265,7 +270,7 @@ export const CategorySalesCardDynamic = ({
             Category Sales
           </h3>
           <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 whitespace-nowrap">
-            {selectedMonthLabel} {selectedYear}
+            {selectedMonthLabel}
           </span>
         </div>
 
@@ -333,7 +338,7 @@ export const CategorySalesCardDynamic = ({
           className="relative"
           style={{
             height: `${CHART_HEIGHT}px`,
-            minWidth: chartData.length > 0 ? `${Math.max(620, chartData.length * 78)}px` : "100%",
+            minWidth: chartData.length > 0 ? `${Math.max(580, chartData.length * 64)}px` : "100%",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -345,7 +350,7 @@ export const CategorySalesCardDynamic = ({
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <ComposedChart
                 data={chartData}
-                margin={{ top: MARGIN_TOP, right: 24, bottom: MARGIN_BOTTOM, left: 10 }}
+                margin={{ top: MARGIN_TOP, right: 24, bottom: MARGIN_BOTTOM, left: 0 }}
               >
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis
@@ -359,6 +364,7 @@ export const CategorySalesCardDynamic = ({
                 />
                 <YAxis
                   yAxisId="val"
+                  width={48}
                   axisLine={{ stroke: "#0EA5E9" }}
                   tickLine={{ stroke: "#0EA5E9" }}
                   tick={{ fill: "#64748B", fontSize: 11 }}
@@ -403,7 +409,7 @@ export const CategorySalesCardDynamic = ({
                   dataKey="valueCr"
                   name="Value (Cr)"
                   fill="#0EA5E9"
-                  barSize={46}
+                  barSize={42}
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 >
