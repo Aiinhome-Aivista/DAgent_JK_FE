@@ -275,12 +275,12 @@ export const ChatWindow = ({
               Reset
             </button>
           )}
-          <Badge
+          {/* <Badge
             variant="outline"
             className="px-3 py-1 font-mono text-[10px] border-[var(--accent)]/30 text-[var(--accent)]"
           >
             AGENT_V2.4
-          </Badge>
+          </Badge> */}
         </div>
       </CardHeader>
 
