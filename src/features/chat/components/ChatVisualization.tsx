@@ -791,7 +791,9 @@ const ChartVisualizationInner = React.memo(({ visualization }: ChatVisualization
 
 
 
-                    const isMonetary = /(value|revenue|sales|price|cost|amount|margin)/i.test(col.label || col.key);
+                    const colName = col.label || col.key || '';
+                    const isPct = /(pct|percent|percentage|growth|%|ratio|achv|achievement)/i.test(colName);
+                    const isMonetary = !isPct && /(value|revenue|sales|price|cost|amount|margin)/i.test(colName);
 
 
 
