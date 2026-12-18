@@ -364,13 +364,12 @@ export const CategorySalesCardDynamic = ({
                 />
                 <YAxis
                   yAxisId="val"
-                  width={48}
                   axisLine={{ stroke: "#0EA5E9" }}
                   tickLine={{ stroke: "#0EA5E9" }}
                   tick={{ fill: "#64748B", fontSize: 11 }}
                   domain={[0, valMax]}
                 />
-                <YAxis yAxisId="qty" hide domain={[0, qtyMax]} />
+                <YAxis yAxisId="qty" hide width={0} domain={[0, qtyMax]} />
                 <YAxis
                   yAxisId="ach"
                   orientation="right"
