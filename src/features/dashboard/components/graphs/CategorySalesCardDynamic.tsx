@@ -42,27 +42,27 @@ interface CategoryLabelPos {
 
 function computeCategoryLabelPositions(
   data: any[],
-  qtyMax: number,
   valMax: number,
+  qtyMax: number,
   achMax: number
 ): CategoryLabelPos[] {
   const toY = (val: number, max: number) =>
     PLOT_HEIGHT * (1 - Math.max(0, Math.min(val, max)) / (max || 1));
 
   return data.map((d) => {
-    const qtyVal = Number(d.qtyNos) || 0;
     const valCr = Number(d.valueCr) || 0;
+    const qtyVal = Number(d.qtyNos) || 0;
     const achVal = Number(d.achPct) || 0;
 
-    const yBarTop = toY(qtyVal, qtyMax);
+    const yBarTop = toY(valCr, valMax);
     const estBarH = PLOT_HEIGHT - yBarTop;
-    const yVal = toY(valCr, valMax);
+    const yQty = toY(qtyVal, qtyMax);
     const yAch = toY(achVal, achMax);
 
     const occupied: number[] = [];
-    if (estBarH < 30) {
-      occupied.push(yBarTop - 9);
-    }
+    const barIsInside = estBarH >= 42;
+    const barY = barIsInside ? yBarTop + estBarH / 2 + 4 : yBarTop - 9;
+    occupied.push(barY);
 
     const pickOffset = (yDot: number, otherDotY: number): number => {
       const offsets = [-13, 18, -28, 32, -43, 45, -58];
@@ -91,17 +91,17 @@ function computeCategoryLabelPositions(
       return bestOff;
     };
 
-    let valDy = -13;
+    let qtyDy = -13;
     let achDy = -13;
-    if (yVal <= yAch) {
-      valDy = pickOffset(yVal, yAch);
-      achDy = pickOffset(yAch, yVal);
+    if (yQty <= yAch) {
+      qtyDy = pickOffset(yQty, yAch);
+      achDy = pickOffset(yAch, yQty);
     } else {
-      achDy = pickOffset(yAch, yVal);
-      valDy = pickOffset(yVal, yAch);
+      achDy = pickOffset(yAch, yQty);
+      qtyDy = pickOffset(yQty, yAch);
     }
 
-    return { valDy, achDy };
+    return { valDy: qtyDy, achDy };
   });
 }
 
@@ -250,8 +250,8 @@ export const CategorySalesCardDynamic = ({
   }, [chartData]);
 
   const labelPositions = useMemo(
-    () => computeCategoryLabelPositions(chartData, qtyMax, valMax, achMax),
-    [chartData, qtyMax, valMax, achMax]
+    () => computeCategoryLabelPositions(chartData, valMax, qtyMax, achMax),
+    [chartData, valMax, qtyMax, achMax]
   );
 
   const selectedMonthLabel =
@@ -284,11 +284,11 @@ export const CategorySalesCardDynamic = ({
                 <line x1="0" y1="6" x2="18" y2="6" stroke="#F59E0B" strokeWidth="2" />
                 <circle cx="9" cy="6" r="3" fill="#ffffff" stroke="#F59E0B" strokeWidth="2" />
               </svg>
-              <span>Value (Cr)</span>
+              <span>Qty (Nos)</span>
             </div>
             <div className="flex items-center gap-1.5 text-[#0EA5E9]">
               <span className="inline-block w-3 h-3 rounded-[2px] bg-[#0EA5E9]" aria-hidden="true" />
-              <span>Qty (Nos)</span>
+              <span>Value (Cr)</span>
             </div>
           </div>
 
@@ -358,15 +358,13 @@ export const CategorySalesCardDynamic = ({
                   tick={{ fill: "#64748B", fontSize: 10, textAnchor: "end", dy: 8 }}
                 />
                 <YAxis
-                  yAxisId="qty"
-                  width={62}
+                  yAxisId="val"
                   axisLine={{ stroke: "#0EA5E9" }}
                   tickLine={{ stroke: "#0EA5E9" }}
                   tick={{ fill: "#64748B", fontSize: 11 }}
-                  domain={[0, qtyMax]}
-                  tickFormatter={(v: any) => Number(v).toLocaleString("en-IN")}
+                  domain={[0, valMax]}
                 />
-                <YAxis yAxisId="val" hide domain={[0, valMax]} />
+                <YAxis yAxisId="qty" hide domain={[0, qtyMax]} />
                 <YAxis
                   yAxisId="ach"
                   orientation="right"
@@ -387,10 +385,10 @@ export const CategorySalesCardDynamic = ({
                       <div className="bg-white rounded-lg border border-slate-200 shadow-md px-3 py-2 text-xs">
                         <p className="font-bold text-slate-800 mb-1">{label}</p>
                         <p className="text-[#0284C7] font-semibold">
-                          Qty: {Number(row.qtyNos).toLocaleString("en-IN")} Nos
+                          Value: ₹{Number(row.valueCr).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr
                         </p>
                         <p className="text-[#D97706] font-semibold">
-                          Value: ₹{Number(row.valueCr).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr
+                          Qty: {Number(row.qtyNos).toLocaleString("en-IN")} Nos
                         </p>
                         <p className="text-[#15803D] font-semibold">
                           Ach %: {row.achPct}%
@@ -401,29 +399,29 @@ export const CategorySalesCardDynamic = ({
                   cursor={{ fill: "rgba(14, 165, 233, 0.06)" }}
                 />
                 <Bar
-                  yAxisId="qty"
-                  dataKey="qtyNos"
-                  name="Qty (Nos)"
+                  yAxisId="val"
+                  dataKey="valueCr"
+                  name="Value (Cr)"
                   fill="#0EA5E9"
                   barSize={46}
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 >
                   <LabelList
-                    dataKey="qtyNos"
+                    dataKey="valueCr"
                     content={(props: any) => {
                       const { x, y, width, height, value, index } = props;
                       if (value === undefined || value === null || x === undefined || y === undefined) return null;
                       const h = Number(height || 0);
                       const yTop = Number(y);
                       const yBottom = yTop + h;
-                      const isInside = h >= 28;
+                      const isInside = h >= 42;
                       const row = chartData[index];
-                      const qtyVal = Number(value) || 0;
-                      const estPlotH = qtyVal > 0 ? (qtyMax / qtyVal) * h : h;
-                      const yValDot = yBottom - ((Number(row?.valueCr) || 0) / (valMax || 1)) * estPlotH;
+                      const barVal = Number(value) || 0;
+                      const estPlotH = barVal > 0 ? (valMax / barVal) * h : h;
+                      const yQtyDot = yBottom - ((Number(row?.qtyNos) || 0) / (qtyMax || 1)) * estPlotH;
                       const yAchDot = yBottom - ((Number(row?.achPct) || 0) / (achMax || 1)) * estPlotH;
-                      const yValLabel = yValDot + (labelPositions[index]?.valDy ?? -13);
+                      const yQtyLabel = yQtyDot + (labelPositions[index]?.valDy ?? -13);
                       const yAchLabel = yAchDot + (labelPositions[index]?.achDy ?? -13);
 
                       let yPos = yTop - 8;
@@ -433,9 +431,9 @@ export const CategorySalesCardDynamic = ({
                         let bestDist = -1;
                         for (const c of candidates) {
                           const dist = Math.min(
-                            Math.abs(c - yValDot),
+                            Math.abs(c - yQtyDot),
                             Math.abs(c - yAchDot),
-                            Math.abs(c - yValLabel),
+                            Math.abs(c - yQtyLabel),
                             Math.abs(c - yAchLabel)
                           );
                           if (dist > bestDist) {
@@ -446,8 +444,8 @@ export const CategorySalesCardDynamic = ({
                         yPos = best;
                       }
 
-                      const labelText = qtyVal.toLocaleString("en-IN");
-                      const fontSize = labelText.length >= 8 ? 9 : labelText.length >= 6 ? 10 : 11;
+                      const labelText = `${value}`;
+                      const fontSize = labelText.length >= 7 ? 10 : 11;
 
                       return (
                         <text
@@ -469,10 +467,10 @@ export const CategorySalesCardDynamic = ({
                   />
                 </Bar>
                 <Line
-                  yAxisId="val"
+                  yAxisId="qty"
                   type="linear"
-                  dataKey="valueCr"
-                  name="Value (Cr)"
+                  dataKey="qtyNos"
+                  name="Qty (Nos)"
                   stroke="#F59E0B"
                   strokeWidth={2.5}
                   dot={{ fill: "#F59E0B", stroke: "#ffffff", strokeWidth: 2, r: 4 }}
@@ -481,7 +479,7 @@ export const CategorySalesCardDynamic = ({
                   isAnimationActive={false}
                 >
                   <LabelList
-                    dataKey="valueCr"
+                    dataKey="qtyNos"
                     content={(props: any) => {
                       const { x, y, value, index } = props;
                       if (value === undefined || value === null || x === undefined || y === undefined) return null;
@@ -495,11 +493,11 @@ export const CategorySalesCardDynamic = ({
                           strokeWidth={4}
                           paintOrder="stroke"
                           textAnchor="middle"
-                          fontSize={11}
+                          fontSize={10}
                           fontWeight="bold"
                           style={{ pointerEvents: "none" }}
                         >
-                          {`${value}`}
+                          {Number(value).toLocaleString("en-IN")}
                         </text>
                       );
                     }}
