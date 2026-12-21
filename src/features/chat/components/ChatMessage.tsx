@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Message } from '../types';
 import { motion } from 'motion/react';
+import { Copy, Check } from 'lucide-react';
 import { ChatVisualization } from './ChatVisualization';
 import { formatChatMessage, handleAccountGroupViewClick } from '../../../utils/format';
 
@@ -10,6 +11,17 @@ interface ChatMessageProps {
 
 export const ChatMessage = React.memo(({ message }: ChatMessageProps) => {
   const isAssistant = message.role === 'assistant';
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content || '');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   return (
     <motion.div
@@ -41,11 +53,22 @@ export const ChatMessage = React.memo(({ message }: ChatMessageProps) => {
 
         <div
           className={`
-            text-[9px] font-mono font-bold uppercase tracking-widest mt-1
+            flex items-center justify-between gap-2 text-[9px] font-mono font-bold uppercase tracking-widest mt-1
             ${isAssistant ? 'text-slate-800' : 'text-white/80'}
           `}
         >
-          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+          <span>{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+          {!isAssistant && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              title={copied ? 'Copied!' : 'Copy query'}
+              aria-label="Copy query"
+              className="inline-flex items-center gap-1 text-white/80 hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            </button>
+          )}
         </div>
       </div>
     </motion.div>
