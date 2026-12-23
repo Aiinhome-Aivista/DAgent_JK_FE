@@ -184,16 +184,9 @@ export const CategorySalesCardDynamic = ({
                   item.title ||
                   ""
               ).trim();
-              const numVal = parseFloat(
-                String(item.total_sales_cr ?? item.valCr ?? item.value ?? 0).replace(
-                  /[^0-9.]/g,
-                  ""
-                )
-              );
               return (
                 rawTitle &&
-                !["0", "", "z", "null", "none", "unknown"].includes(rawTitle.toLowerCase()) &&
-                numVal > 0
+                !["0", "", "z", "null", "none", "unknown"].includes(rawTitle.toLowerCase())
               );
             })
             .map((item: any) => {
