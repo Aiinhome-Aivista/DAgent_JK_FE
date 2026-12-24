@@ -139,6 +139,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [dynamicRegionData, setDynamicRegionData] = useState<any[]>([]);
+  const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const sessionId = useSessionId();
 
@@ -211,6 +212,7 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
         const url = `${defaultConfig.baseUrl}${API_ENDPOINTS.DASHBOARD.SALES_REVENUE}?${params.toString()}`;
         const response = await queuedFetch(url);
         const json = await response.json();
+        if (json.fy_label) setFyLabel(json.fy_label);
 
         const rawList = Array.isArray(json) ? json : (json.data || (json.status === "success" ? json.data : null));
 
@@ -388,9 +390,11 @@ export const PlanVsSaleChartDynamic: React.FC<PlanVsSaleChartProps> = ({
             <h3 className="text-slate-800 font-bold text-lg text-left">
               Sales Revenue (Cr)
             </h3>
-            <span className="text-xs font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
-              2026 YTD
-            </span>
+            {fyLabel && (
+              <span className="text-xs font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                {fyLabel}
+              </span>
+            )}
             {titleSuffix && (
               <span className="text-sm font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
                 - {titleSuffix}

@@ -114,6 +114,7 @@ export const CategorySalesCardDynamic = ({
   region?: string | null;
 }) => {
   const [data, setData] = useState<any[]>([]);
+  const [fyLabel, setFyLabel] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<string>(() => {
     const now = new Date();
@@ -173,6 +174,7 @@ export const CategorySalesCardDynamic = ({
         const json = await response.json();
 
         if (json.status === "success" && json.data) {
+          if (json.fy_label) setFyLabel(json.fy_label);
           const formattedData = json.data
             .filter((item: any) => {
               const rawTitle = String(
@@ -250,13 +252,12 @@ export const CategorySalesCardDynamic = ({
     [chartData, valMax, qtyMax, achMax]
   );
 
-  const fyLabel = /^\d{4}$/.test(selectedYear)
-    ? `FY ${selectedYear}-${String(Number(selectedYear) + 1).slice(-2)}`
-    : selectedYear;
-  const selectedMonthLabel =
-    selectedMonth === "ALL"
-      ? `${fyLabel} YTD`
-      : `${monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth} (${fyLabel})`;
+  const monthLabel = monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth;
+  const selectedMonthLabel = !fyLabel
+    ? ""
+    : selectedMonth === "ALL"
+      ? fyLabel
+      : `${monthLabel} (${fyLabel})`;
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[430px]">
@@ -265,9 +266,11 @@ export const CategorySalesCardDynamic = ({
           <h3 className="text-slate-800 font-bold text-lg text-left">
             Category Sales
           </h3>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 whitespace-nowrap">
-            {selectedMonthLabel}
-          </span>
+          {selectedMonthLabel && (
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 whitespace-nowrap">
+              {selectedMonthLabel}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
