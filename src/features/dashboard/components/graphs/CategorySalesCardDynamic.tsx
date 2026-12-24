@@ -250,10 +250,13 @@ export const CategorySalesCardDynamic = ({
     [chartData, valMax, qtyMax, achMax]
   );
 
+  const fyLabel = /^\d{4}$/.test(selectedYear)
+    ? `FY ${selectedYear}-${String(Number(selectedYear) + 1).slice(-2)}`
+    : selectedYear;
   const selectedMonthLabel =
     selectedMonth === "ALL"
-      ? `${selectedYear} YTD`
-      : `${monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth} ${selectedYear}`;
+      ? `${fyLabel} YTD`
+      : `${monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth} (${fyLabel})`;
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[430px]">
