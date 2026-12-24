@@ -253,11 +253,12 @@ export const CategorySalesCardDynamic = ({
   );
 
   const monthLabel = monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth;
+  const cleanFy = fyLabel.replace(/\s*\(Till\s+[^)]+\)/i, "").trim();
   const selectedMonthLabel = !fyLabel
     ? ""
     : selectedMonth === "ALL"
       ? fyLabel
-      : `${monthLabel} (${fyLabel})`;
+      : `${monthLabel} (${cleanFy})`;
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 flex flex-col min-h-[430px]">
